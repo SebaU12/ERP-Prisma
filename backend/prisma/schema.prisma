@@ -1,0 +1,299 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Tabla principal: empleados
+// Proposito: Almacena informacion personal basica e inmutable del empleado
+model Empleado {
+  id                 Int      @id @default(autoincrement())
+  dni                String   @unique @db.VarChar(8)
+  apellido_paterno   String   @db.VarChar(50)
+  apellido_materno   String   @db.VarChar(50)
+  nombres            String   @db.VarChar(100)
+  fecha_nacimiento   DateTime @db.Date
+  sexo               String   @db.Char(1)
+  nacionalidad       String   @default("PERUANA") @db.VarChar(30)
+  estado_civil       String   @db.VarChar(20)
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+
+  // Relaciones
+  informacion_laboral InformacionLaboral?
+  contratos          Contrato[]
+  documentacion      Documentacion?
+  contacto           Contacto?
+  fondos_pension     FondosPension?
+  salarios           Salario[]
+  informacion_hijos  InformacionHijos?
+  tareo_empleados    TareoEmpleado[] @relation("EmpleadoTareos")
+
+  @@index([apellido_paterno, apellido_materno], name: "idx_empleados_apellidos")
+  @@index([apellido_paterno, apellido_materno, nombres], name: "idx_empleados_nombre_completo")
+  @@map("empleados")
+}
+
+// Tabla: informacion_laboral
+// Proposito: Contiene datos del empleo actual y ubicacion laboral
+model InformacionLaboral {
+  id                       Int      @id @default(autoincrement())
+  empleado_id              Int      @unique
+  cargo_ocupacion          String   @db.VarChar(100)
+  area                     String   @db.VarChar(50)
+  ubicacion                String   @db.VarChar(100)
+  turno                    String?  @db.VarChar(50)
+  fecha_ingreso            DateTime @db.Date
+  fecha_ingreso_planilla   DateTime @db.Date
+  estado                   String   @default("ACTIVO") @db.VarChar(20)
+  created_at               DateTime @default(now())
+  updated_at               DateTime @updatedAt
+
+  // Relaciones
+  empleado Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+
+  @@index([area], name: "idx_info_laboral_area")
+  @@index([estado], name: "idx_info_laboral_estado")
+  @@index([empleado_id, area], name: "idx_empleados_activos")
+  @@map("informacion_laboral")
+}
+
+// Tabla: contratos
+// Proposito: Historial completo de contratos laborales con numeracion automatica
+model Contrato {
+  id                   Int       @id @default(autoincrement())
+  empleado_id          Int
+  numero_contrato      Int
+  tipo_contrato        String    @db.VarChar(50)
+  fecha_inicio         DateTime  @db.Date
+  fecha_vencimiento    DateTime? @db.Date
+  estado               String    @default("VIGENTE") @db.VarChar(20)
+  observaciones        String?   @db.Text
+  motivo_renovacion    String?   @db.VarChar(100)
+  salario_contrato     Decimal?  @db.Decimal(10, 2)
+  created_at           DateTime  @default(now())
+  updated_at           DateTime  @updatedAt
+  created_by           Int?
+
+  // Relaciones
+  empleado Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+
+  @@unique([empleado_id, numero_contrato], name: "unique_empleado_contrato")
+  @@index([empleado_id, numero_contrato], name: "idx_contratos_empleado_numero")
+  @@index([fecha_vencimiento, estado], name: "idx_contratos_vigencia")
+  @@index([empleado_id, estado], name: "idx_contratos_activos")
+  @@map("contratos")
+}
+
+// Tabla: documentacion
+// Proposito: Control de documentos requeridos por empleado
+// CORREGIDO: Tipos de datos actualizados segun formato requerido
+model Documentacion {
+  id                             Int       @id @default(autoincrement())
+  empleado_id                    Int       @unique
+  f16_ficha_registral            Boolean   @default(false)
+  decl_jurada_domicilio          Boolean   @default(false)
+  copia_dni                      DateTime? @db.Date              // CAMBIADO: de Boolean a Date
+  copia_brevete                  String?   @db.VarChar(50)       // CAMBIADO: de Boolean a String (tipo de brevete)
+  fecha_vencimiento_brevete      DateTime? @db.Date
+  carnet_sanidad                 DateTime? @db.Date              // CAMBIADO: de String a Date
+  ante_policiales_fecha_emision  DateTime? @db.Date              // CAMBIADO: renombrado y tipo Date
+  ante_penales_fecha_emision     DateTime? @db.Date              // CAMBIADO: renombrado
+  ante_judiciales_fecha_emision  DateTime? @db.Date              // CAMBIADO: renombrado
+  curriculum_vitae               Boolean   @default(false)
+  alta_sunat                     Boolean   @default(false)
+  dni_hijos                      Boolean   @default(false)
+  certificados                   String?   @db.VarChar(100)      // CAMBIADO: de Boolean a String
+  anexo_ii_contrato              Boolean   @default(false)       // CAMBIADO: de String a Boolean
+  created_at                     DateTime  @default(now())
+  updated_at                     DateTime  @updatedAt
+
+  // Relaciones
+  empleado Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+
+  @@index([fecha_vencimiento_brevete], name: "idx_documentacion_brevete_venc")
+  @@map("documentacion")
+}
+
+// Tabla: contacto
+// Proposito: Informacion de contacto actualizable del empleado
+model Contacto {
+  id                              Int      @id @default(autoincrement())
+  empleado_id                     Int      @unique
+  direccion                       String   @db.Text
+  telefono_movil                  String?  @db.VarChar(15)
+  telefono_fijo                   String?  @db.VarChar(15)
+  email_personal                  String?  @db.VarChar(100)
+  email_corporativo               String?  @db.VarChar(100)
+  contacto_emergencia_nombre      String?  @db.VarChar(100)
+  contacto_emergencia_telefono    String?  @db.VarChar(15)
+  contacto_emergencia_relacion    String?  @db.VarChar(50)
+  created_at                      DateTime @default(now())
+  updated_at                      DateTime @updatedAt
+
+  // Relaciones
+  empleado Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+
+  @@index([email_corporativo], name: "idx_contacto_email")
+  @@map("contacto")
+}
+
+// Tabla: fondos_pension
+// Proposito: Informacion de fondos de pension y AFP
+model FondosPension {
+  id                    Int       @id @default(autoincrement())
+  empleado_id           Int       @unique
+  tipo_pension          String    @db.VarChar(10) // SPP o SNP
+  afp_nombre            String?   @db.VarChar(50)
+  numero_cuspp          String?   @db.VarChar(12)
+  fecha_afiliacion      DateTime? @db.Date
+  comision_porcentaje   Decimal?  @db.Decimal(5, 4)
+  seguro_porcentaje     Decimal?  @db.Decimal(5, 4)
+  fondo_tipo            String?   @db.VarChar(10)
+  aporte_voluntario     Decimal?  @default(0) @db.Decimal(10, 2)
+  estado                String    @default("ACTIVO") @db.VarChar(20)
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @updatedAt
+
+  // Relaciones
+  empleado Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+
+  @@index([afp_nombre], name: "idx_fondos_afp")
+  @@index([numero_cuspp], name: "idx_fondos_cuspp")
+  @@map("fondos_pension")
+}
+
+// Tabla: salarios
+// Proposito: Estructura salarial y beneficios del empleado
+model Salario {
+  id                          Int       @id @default(autoincrement())
+  empleado_id                 Int
+  sueldo_basico               Decimal   @db.Decimal(10, 2)
+  asignacion_familiar         Decimal?  @default(0) @db.Decimal(10, 2)
+  bonificacion_especial       Decimal?  @default(0) @db.Decimal(10, 2)
+  horas_extra_autorizadas     Int?      @default(0)
+  tarifa_hora_extra           Decimal?  @db.Decimal(8, 2)
+  bonificacion_movilidad      Decimal?  @default(0) @db.Decimal(8, 2)
+  bonificacion_alimentacion   Decimal?  @default(0) @db.Decimal(8, 2)
+  otros_ingresos              Decimal?  @default(0) @db.Decimal(10, 2)
+  descuento_tardanzas         Decimal?  @default(0) @db.Decimal(8, 2)
+  descuento_faltas            Decimal?  @default(0) @db.Decimal(8, 2)
+  prestamos_empresa           Decimal?  @default(0) @db.Decimal(10, 2)
+  otros_descuentos            Decimal?  @default(0) @db.Decimal(10, 2)
+  fecha_vigencia_desde        DateTime  @db.Date
+  fecha_vigencia_hasta        DateTime? @db.Date
+  estado                      String    @default("VIGENTE") @db.VarChar(20)
+  created_at                  DateTime  @default(now())
+  updated_at                  DateTime  @updatedAt
+
+  // Relaciones
+  empleado Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+
+  @@index([empleado_id, fecha_vigencia_desde], name: "idx_salarios_empleado")
+  @@index([fecha_vigencia_desde, fecha_vigencia_hasta, estado], name: "idx_salarios_vigencia")
+  @@map("salarios")
+}
+
+// Tabla: informacion_hijos
+// Proposito: Registro de hijos por empleado segun rangos de edad para beneficios
+model InformacionHijos {
+  id                    Int      @id @default(autoincrement())
+  empleado_id           Int      @unique
+  rango_0_3             Int      @default(0)
+  rango_3_6             Int      @default(0)
+  rango_6_9             Int      @default(0)
+  rango_9_12            Int      @default(0)
+  total_hijos           Int      @default(0) // Campo calculado manualmente
+  fecha_actualizacion   DateTime @default(now()) @db.Date
+  observaciones         String?  @db.Text
+  created_at            DateTime @default(now())
+  updated_at            DateTime @updatedAt
+
+  // Relaciones
+  empleado Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+
+  @@index([total_hijos], name: "idx_hijos_total")
+  @@map("informacion_hijos")
+}
+
+// Tabla: tareo_configuracion
+// Proposito: Configuracion para procesamiento automatico de tareos desde Google Drive
+model TareoConfiguracion {
+  id              Int      @id @default(autoincrement())
+  drive_folder_id String   @db.VarChar(100)
+  patron_archivo  String   @db.VarChar(200)
+  activo          Boolean  @default(true)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@map("tareo_configuracion")
+}
+
+// Tabla: tareos
+// Proposito: Registro de archivos de tareo procesados desde Drive
+model Tareo {
+  id                    Int       @id @default(autoincrement())
+  mes_anio              String    @db.VarChar(7)  // Formato "2025-08"
+  ubicacion             String    @db.VarChar(100)
+  turno                 String?   @db.VarChar(20)
+  nombre_archivo        String    @db.VarChar(200)
+  archivo_drive_url     String?   @db.Text
+  archivo_drive_id      String?   @db.VarChar(100)
+  total_empleados       Int       @default(0)
+  estado                String    @default("PROCESANDO") @db.VarChar(20)
+  error_mensaje         String?   @db.Text
+  fecha_procesamiento   DateTime?
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @updatedAt
+
+  // Relaciones
+  tareo_empleados TareoEmpleado[]
+
+  @@index([mes_anio, ubicacion], name: "idx_tareos_mes_ubicacion")
+  @@index([estado], name: "idx_tareos_estado")
+  @@map("tareos")
+}
+
+// Tabla: tareo_empleados
+// Proposito: Detalle de empleados por tareo con dias trabajados y conceptos
+model TareoEmpleado {
+  id                          Int      @id @default(autoincrement())
+  tareo_id                    Int
+  empleado_id                 Int?
+  dni                         String   @db.VarChar(8)
+  zona                        String?  @db.VarChar(100)
+  placa                       String?  @db.VarChar(20)
+  cut                         String?  @db.VarChar(50)
+  tipo_unidad                 String?  @db.VarChar(100)
+  vueltas                     String?  @db.VarChar(10)
+  dias_trabajados             Int      @default(0)
+  dias_doble_turno            Int      @default(0)
+  dias_faltas                 Int      @default(0)
+  dias_permisos               Int      @default(0)
+  dias_descanso_medico        Int      @default(0)
+  dias_descanso_laboral       Int      @default(0)
+  dias_vacaciones             Int      @default(0)
+  dias_cesado                 Int      @default(0)
+  dias_licencia_paternidad    Int      @default(0)
+  dias_licencia_sin_goce      Int      @default(0)
+  dias_suspension             Int      @default(0)
+  feriados_trabajados         Int      @default(0)
+  observaciones               String?  @db.Text
+  created_at                  DateTime @default(now())
+  updated_at                  DateTime @updatedAt
+
+  // Relaciones
+  tareo    Tareo     @relation(fields: [tareo_id], references: [id], onDelete: Cascade)
+  empleado Empleado? @relation("EmpleadoTareos", fields: [empleado_id], references: [id])
+
+  @@index([tareo_id], name: "idx_tareo_empleados_tareo")
+  @@index([dni], name: "idx_tareo_empleados_dni")
+  @@index([empleado_id], name: "idx_tareo_empleados_empleado")
+  @@map("tareo_empleados")
+}

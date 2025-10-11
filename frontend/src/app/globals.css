@@ -1,0 +1,187 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #2ecc71;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f7fa;
+  --secondary-foreground: #222222;
+  --muted: #f5f7fa;
+  --muted-foreground: #666666;
+  --accent: #ffffff;
+  --accent-foreground: #222222;
+  --destructive: #e74c3c;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #2ecc71;
+  --radius: 0.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+    --card: #0a0a0a;
+    --card-foreground: #ededed;
+    --popover: #0a0a0a;
+    --popover-foreground: #ededed;
+    --primary: #2ecc71;
+    --primary-foreground: #ffffff;
+    --secondary: #262626;
+    --secondary-foreground: #ededed;
+    --muted: #262626;
+    --muted-foreground: #a3a3a3;
+    --accent: #262626;
+    --accent-foreground: #ededed;
+    --destructive: #e74c3c;
+    --destructive-foreground: #ededed;
+    --border: #262626;
+    --input: #262626;
+    --ring: #2ecc71;
+  }
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+.text-text-main {
+  color: #222222;
+}
+
+.text-text-secondary {
+  color: #666666;
+}
+
+.bg-primary {
+  background-color: #2ecc71;
+}
+
+.bg-secondary {
+  background-color: #f5f7fa;
+}
+
+.bg-alert {
+  background-color: #e74c3c;
+}
+
+.bg-text-main {
+  background-color: #222222;
+}
+
+.border-primary {
+  border-color: #2ecc71;
+}
+
+.hover\:bg-primary:hover {
+  background-color: #27ae60;
+}
+
+.focus\:ring-primary:focus {
+  box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.1);
+}
+
+/* AG Grid Custom Styles */
+.ag-theme-alpine {
+  --ag-header-background-color: #f5f7fa;
+  --ag-header-foreground-color: #222222;
+  --ag-border-color: #e2e8f0;
+  --ag-row-hover-color: #f0f9f4;
+  --ag-selected-row-background-color: #dcf4e6;
+  --ag-checkbox-checked-color: #2ecc71;
+  --ag-range-selection-border-color: #2ecc71;
+  --ag-font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --ag-font-size: 13px;
+  --ag-row-height: 42px;
+  --ag-header-height: 48px;
+  --ag-group-header-height: 48px;
+}
+
+.ag-theme-alpine .ag-header-group-cell {
+  font-weight: 600;
+  background-color: #2ecc71 !important;
+  color: white !important;
+  border-bottom: 2px solid #27ae60;
+}
+
+.ag-theme-alpine .ag-header-group-cell:hover {
+  background-color: #27ae60 !important;
+  color: white !important;
+}
+
+.ag-theme-alpine .ag-header-cell {
+  font-weight: 500;
+  background-color: #f8fafb !important;
+  color: #222222 !important;
+}
+
+.ag-theme-alpine .ag-header-cell:hover {
+  background-color: #eff6ff !important;
+  color: #222222 !important;
+}
+
+.ag-theme-alpine .ag-header-cell-text {
+  color: #222222 !important;
+}
+
+.ag-theme-alpine .ag-pinned-left-header {
+  border-right: 2px solid #2ecc71;
+}
+
+.ag-theme-alpine .ag-pinned-left-cols-container {
+  border-right: 2px solid #2ecc71;
+}
+
+.ag-theme-alpine .ag-row-odd {
+  background-color: #fafbfc;
+}
+
+.ag-theme-alpine .ag-row-even {
+  background-color: #ffffff;
+}
+
+.ag-theme-alpine .ag-floating-filter-input {
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+}
+
+.ag-theme-alpine .ag-root-wrapper {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Asegurar que el texto del header sea visible */
+.ag-theme-alpine .ag-header-cell-label,
+.ag-theme-alpine .ag-header-cell-text,
+.ag-theme-alpine .ag-header-group-cell-label {
+  color: #222222 !important;
+}
+
+.ag-theme-alpine .ag-header-group-cell .ag-header-cell-label,
+.ag-theme-alpine .ag-header-group-cell .ag-header-cell-text {
+  color: white !important;
+}
+
+/* Filtros flotantes */
+.ag-theme-alpine .ag-floating-filter-wrapper {
+  background-color: #ffffff !important;
+}
+
+.ag-theme-alpine .ag-floating-filter-input {
+  background-color: #ffffff !important;
+  color: #222222 !important;
+}
