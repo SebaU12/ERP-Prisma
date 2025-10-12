@@ -1,5 +1,4 @@
 services:
-  # Base de datos PostgreSQL
   postgres:
     image: postgres:15
     container_name: erp_postgres
@@ -10,14 +9,18 @@ services:
       POSTGRES_PASSWORD: erp_password_2024
       POSTGRES_HOST_AUTH_METHOD: trust
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./scripts/init-db:/docker-entrypoint-initdb.d
     networks:
       - erp_network
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U erp_user -d erp_prisma_db']
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # pgAdmin para administración de BD
   pgadmin:
     image: dpage/pgadmin4:latest
     container_name: erp_pgadmin
@@ -25,16 +28,50 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@tecnologiasprisma.com
       PGADMIN_DEFAULT_PASSWORD: admin123
-      PGADMIN_CONFIG_SERVER_MODE: "False"
-      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
     ports:
-      - "8080:80"
+      - '8080:80'
     volumes:
       - pgadmin_data:/var/lib/pgadmin
     depends_on:
       - postgres
     networks:
       - erp_network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: erp_backend
+    restart: unless-stopped
+    ports:
+      - '3001:3001'
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://erp_user:erp_password_2024@postgres:5432/erp_prisma_db
+      FRONTEND_URL: http://localhost:3000
+      CORS_ORIGIN: http://localhost:3000
+    volumes:
+      - ./backend/credentials.json:/app/credentials.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - erp_network
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('http').get('http://localhost:3001/api/health/check', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
 volumes:
   postgres_data:

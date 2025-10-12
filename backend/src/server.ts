@@ -4,12 +4,12 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 
-import { errorHandler } from './middleware/errorHandler.js';
-import { rateLimiter } from './middleware/rateLimiter.js';
+import { errorHandler } from './middleware/errorHandler';
+import { rateLimiter } from './middleware/rateLimiter';
 
-import healthRoutes from './routes/health.routes.js';
-import empleadoRoutes from './routes/empleado.routes.js';
-import tareoRoutes from './routes/tareo.routes.js';
+import healthRoutes from './routes/health.routes';
+import empleadoRoutes from './routes/empleado.routes';
+import tareoRoutes from './routes/tareo.routes';
 
 dotenv.config();
 

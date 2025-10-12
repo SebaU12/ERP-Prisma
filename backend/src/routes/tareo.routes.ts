@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { TareoController } from '../controllers/tareo.controller.js';
+import { TareoController } from '../controllers/tareo.controller';
 
 const router = Router();
 

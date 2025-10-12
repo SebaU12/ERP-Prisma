@@ -65,17 +65,18 @@ export class GoogleDriveService {
       this.isInitialized = true;
 
       console.log('Google Drive API inicializado correctamente con GoogleAuth');
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al inicializar Google Drive API:');
-      console.error('   Mensaje:', error.message);
+      const err = error as any;
+      console.error('   Mensaje:', err.message);
       
-      if (error.code === 'ENOENT') {
+      if (err.code === 'ENOENT') {
         console.error('Solucion: Coloca credentials.json en backend/credentials.json');
-      } else if (error.message.includes('JSON')) {
+      } else if (err.message && typeof err.message === 'string' && err.message.includes('JSON')) {
         console.error('Solucion: Verifica que credentials.json tenga formato JSON valido');
       }
       
-      throw new Error(`No se pudo inicializar Google Drive: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+      throw new Error(`No se pudo inicializar Google Drive: ${err instanceof Error ? err.message : 'Error desconocido'}`);
     }
   }
 
@@ -115,16 +116,17 @@ export class GoogleDriveService {
 
       console.log(`Consulta exitosa - Status: ${response.status}`);
       return response.status === 200;
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error detallado al verificar conexion con Google Drive:');
-      console.error('   Mensaje:', error.message);
-      console.error('   Codigo:', error.code);
+      const err = error as any;
+      console.error('   Mensaje:', err.message);
+      console.error('   Codigo:', err.code);
       
-      if (error.message.includes('invalid_grant')) {
+      if (err.message && typeof err.message === 'string' && err.message.includes('invalid_grant')) {
         console.error('Posible solucion: Verificar hora del sistema y validez del Service Account');
-      } else if (error.code === 403) {
+      } else if (err.code === 403) {
         console.error('Posible solucion: Verificar permisos del Service Account y APIs habilitadas');
-      } else if (error.code === 401) {
+      } else if (err.code === 401) {
         console.error('Posible solucion: Verificar credentials.json y autenticacion');
       }
       
@@ -171,9 +173,10 @@ export class GoogleDriveService {
       console.log(`Encontrados ${archivos.length} archivos en la carpeta ${options.folderId}`);
       
       return archivos;
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al listar archivos de Google Drive:', error);
-      throw new Error(`Error al acceder a Google Drive: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+      const err = error as any;
+      throw new Error(`Error al acceder a Google Drive: ${err instanceof Error ? err.message : 'Error desconocido'}`);
     }
   }
 
@@ -201,7 +204,7 @@ export class GoogleDriveService {
         webViewLink: file.webViewLink,
         downloadUrl: `https://drive.google.com/uc?id=${file.id}&export=download`
       };
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al obtener archivo por ID:', error);
       return null;
     }
@@ -223,7 +226,7 @@ export class GoogleDriveService {
       });
 
       return Buffer.from(response.data);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al descargar archivo:', error);
       return null;
     }
@@ -276,16 +279,17 @@ export class GoogleDriveService {
           mimeType: fileInfo.mimeType
         }
       };
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al descargar archivo detallado:', error);
+      const err = error as any;
       
       let errorMessage = 'Error desconocido';
-      if (error.code === 404) {
+      if (err.code === 404) {
         errorMessage = 'Archivo no encontrado o sin acceso';
-      } else if (error.code === 403) {
+      } else if (err.code === 403) {
         errorMessage = 'Sin permisos para descargar el archivo';
-      } else if (error instanceof Error) {
-        errorMessage = error.message;
+      } else if (err instanceof Error) {
+        errorMessage = err.message;
       }
 
       return {
@@ -314,14 +318,15 @@ export class GoogleDriveService {
       console.log(`Carpeta encontrada: ${response.data.name} (${isFolder ? 'Es carpeta' : 'No es carpeta'})`);
       
       return isFolder;
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al verificar carpeta:');
-      console.error('   Mensaje:', error.message);
-      console.error('   Codigo:', error.code);
+      const err = error as any;
+      console.error('   Mensaje:', err.message);
+      console.error('   Codigo:', err.code);
       
-      if (error.code === 404) {
+      if (err.code === 404) {
         console.error('La carpeta no existe o no tienes acceso');
-      } else if (error.code === 403) {
+      } else if (err.code === 403) {
         console.error('Sin permisos para acceder a la carpeta');
         console.error('Asegurate de que este compartida con el Service Account');
       }
@@ -366,14 +371,15 @@ export class GoogleDriveService {
         nombre: folderResponse.data.name,
         totalArchivos
       };
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al obtener informacion de carpeta:');
-      console.error('   Mensaje:', error.message);
-      console.error('   Codigo:', error.code);
+      const err = error as any;
+      console.error('   Mensaje:', err.message);
+      console.error('   Codigo:', err.code);
       
-      if (error.code === 404) {
+      if (err.code === 404) {
         console.error('Carpeta no encontrada o sin acceso');
-      } else if (error.code === 403) {
+      } else if (err.code === 403) {
         console.error('Sin permisos para la carpeta');
       }
       

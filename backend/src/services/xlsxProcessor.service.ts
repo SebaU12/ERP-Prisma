@@ -1,29 +1,29 @@
 import * as XLSX from 'xlsx';
 
 export interface EmpleadoTareoData {
-  dni?: string;
-  nombres?: string;
-  zona?: string;
-  placa?: string;
-  cut?: string;
-  tipo_unidad_maneja?: string;
-  tipo_unidad?: string;
-  vueltas?: string;
-  dias_trabajados?: number;
-  dias_doble_turno?: number;
-  dias_faltas?: number;
-  dias_permisos?: number;
-  dias_descanso_medico?: number;
-  dias_descanso_laboral?: number;
-  dias_vacaciones?: number;
-  dias_cesado?: number;
-  dias_licencia_paternidad?: number;
-  dias_licencia_sin_goce?: number;
-  dias_suspension?: number;
-  feriados_trabajados?: number;
-  observaciones?: string;
-  filaOriginal?: number;
-  marcasOriginales?: string[];
+  dni?: string | undefined;
+  nombres?: string | undefined;
+  zona?: string | undefined;
+  placa?: string | undefined;
+  cut?: string | undefined;
+  tipo_unidad_maneja?: string | undefined;
+  tipo_unidad?: string | undefined;
+  vueltas?: string | undefined;
+  dias_trabajados?: number | undefined;
+  dias_doble_turno?: number | undefined;
+  dias_faltas?: number | undefined;
+  dias_permisos?: number | undefined;
+  dias_descanso_medico?: number | undefined;
+  dias_descanso_laboral?: number | undefined;
+  dias_vacaciones?: number | undefined;
+  dias_cesado?: number | undefined;
+  dias_licencia_paternidad?: number | undefined;
+  dias_licencia_sin_goce?: number | undefined;
+  dias_suspension?: number | undefined;
+  feriados_trabajados?: number | undefined;
+  observaciones?: string | undefined;
+  filaOriginal?: number | undefined;
+  marcasOriginales?: string[] | undefined;
 }
 
 export interface EstructuraTareo {
@@ -32,21 +32,21 @@ export interface EstructuraTareo {
   columnasDetectadas: { [key: string]: number };
   totalFilas: number;
   mapeoCampos: { [key: string]: string };
-  columnasDiasMes?: number[];
+  columnasDiasMes?: number[] | undefined;
 }
 
 export interface ResultadoProcesamiento {
   success: boolean;
-  estructura?: EstructuraTareo;
-  empleados?: EmpleadoTareoData[];
-  errores?: string[];
+  estructura?: EstructuraTareo | undefined;
+  empleados?: EmpleadoTareoData[] | undefined;
+  errores?: string[] | undefined;
   resumen?: {
     totalFilasProcesadas: number;
     empleadosValidos: number;
     empleadosConErrores: number;
     camposDetectados: string[];
     marcasDetectadas: { [key: string]: number };
-  };
+  } | undefined;
 }
 
 export class XlsxProcessorService {
@@ -86,7 +86,7 @@ export class XlsxProcessorService {
       const workbook = XLSX.read(buffer, {
         type: 'buffer',
         cellStyles: false,
-        cellFormulas: false,
+        cellFormula: false,
         sheetStubs: false
       });
 
@@ -190,7 +190,7 @@ export class XlsxProcessorService {
         success: true,
         estructura,
         empleados: empleadosValidos,
-        errores: errores.length > 0 ? errores : undefined,
+        ...(errores.length > 0 && { errores }),
         resumen
       };
     } catch (error) {
@@ -329,7 +329,7 @@ export class XlsxProcessorService {
         dias_licencia_sin_goce: 0,
         dias_suspension: 0,
         feriados_trabajados: 0,
-        vueltas: null,
+        vueltas: undefined,
         marcasOriginales: []
       };
 
@@ -342,7 +342,7 @@ export class XlsxProcessorService {
         if (cell && cell.v !== undefined && cell.v !== null && cell.v !== '') {
           const valor = this.procesarValorCelda(cell.v, campo);
           if (valor !== null && valor !== undefined) {
-            empleado[campo as keyof EmpleadoTareoData] = valor;
+            (empleado as any)[campo] = valor;
             tieneAlgunDato = true;
           }
         }
@@ -357,7 +357,8 @@ export class XlsxProcessorService {
             const marca = String(cell.v).trim().toUpperCase();
             if (marca && this.MARCAS_ASISTENCIA[marca]) {
               const campoDias = this.MARCAS_ASISTENCIA[marca];
-              empleado[campoDias as keyof EmpleadoTareoData] = (empleado[campoDias as keyof EmpleadoTareoData] as number || 0) + 1;
+              const valorActual = (empleado as any)[campoDias];
+              (empleado as any)[campoDias] = (typeof valorActual === 'number' ? valorActual : 0) + 1;
               empleado.marcasOriginales?.push(marca);
               tieneAlgunDato = true;
             }
@@ -390,10 +391,8 @@ export class XlsxProcessorService {
       return valorStr || null;
     }
 
-    // CORREGIDO: vueltas ahora es string para modalidad (1V, 2V, etc.)
     if (campo === 'vueltas') {
       const modalidad = valorStr.toUpperCase();
-      // Validar que sea un formato válido como 1V, 2V, etc.
       if (/^\d+V$/i.test(modalidad)) {
         return modalidad;
       }
@@ -435,12 +434,12 @@ export class XlsxProcessorService {
     return true;
   }
 
-  static async validarBuffer(buffer: Buffer): Promise<{ esValido: boolean; error?: string }> {
+  static async validarBuffer(buffer: Buffer): Promise<{ esValido: boolean; error?: string | undefined }> {
     try {
       const workbook = XLSX.read(buffer, {
         type: 'buffer',
         cellStyles: false,
-        cellFormulas: false
+        cellFormula: false
       });
 
       if (!workbook.SheetNames || workbook.SheetNames.length === 0) {

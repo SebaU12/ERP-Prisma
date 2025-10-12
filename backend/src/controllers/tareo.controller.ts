@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
-import { TareoService } from '../services/tareo.service.js';
-import type { ApiResponse, ApiErrorResponse } from '../types/api.types.js';
+import { TareoService } from '../services/tareo.service';
+import type { ApiResponse, ApiErrorResponse } from '../types/api.types';
 import type { TareoConfiguracion, TareoConfiguracionRequest, TareoConfiguracionUpdate, ProcesamientoArchivoResult } from '../types/tareo.types.js';
 
 export class TareoController {
@@ -69,7 +69,7 @@ export class TareoController {
 
   static async crearConfiguracion(req: Request, res: Response): Promise<void> {
     try {
-      const { drive_folder_id, patron_archivo, activo }: TareoConfiguracionRequest = req.body;
+      const { drive_folder_id, patron_archivo, activo } = req.body;
 
       if (!drive_folder_id || typeof drive_folder_id !== 'string' || drive_folder_id.trim() === '') {
         const errorResponse: ApiErrorResponse = {
@@ -92,7 +92,7 @@ export class TareoController {
         return;
       }
 
-      if (patron_archivo) {
+      if (patron_archivo && typeof patron_archivo === 'string') {
         try {
           new RegExp(patron_archivo);
         } catch {
@@ -106,11 +106,19 @@ export class TareoController {
         }
       }
 
-      const configuracion = await TareoService.crearConfiguracion({
-        drive_folder_id: drive_folder_id.trim(),
-        patron_archivo: patron_archivo?.trim(),
-        activo
-      });
+      const configuracionData: TareoConfiguracionRequest = {
+        drive_folder_id: drive_folder_id.trim()
+      };
+
+      if (patron_archivo && typeof patron_archivo === 'string') {
+        configuracionData.patron_archivo = patron_archivo.trim();
+      }
+
+      if (activo !== undefined) {
+        configuracionData.activo = activo;
+      }
+
+      const configuracion = await TareoService.crearConfiguracion(configuracionData);
 
       const response: ApiResponse<TareoConfiguracion> = {
         success: true,
@@ -146,8 +154,19 @@ export class TareoController {
 
   static async actualizarConfiguracion(req: Request, res: Response): Promise<void> {
     try {
-      const { id } = req.params;
-      const configuracionId = parseInt(id, 10);
+      const idParam = req.params.id;
+      
+      if (!idParam) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'ID de configuracion es requerido',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const configuracionId = parseInt(idParam, 10);
 
       if (isNaN(configuracionId)) {
         const errorResponse: ApiErrorResponse = {
@@ -189,6 +208,16 @@ export class TareoController {
 
       if (patron_archivo !== undefined) {
         if (patron_archivo !== null) {
+          if (typeof patron_archivo !== 'string') {
+            const errorResponse: ApiErrorResponse = {
+              success: false,
+              message: 'El patron_archivo debe ser una cadena de texto',
+              timestamp: new Date().toISOString()
+            };
+            res.status(400).json(errorResponse);
+            return;
+          }
+          
           try {
             new RegExp(patron_archivo);
             updateData.patron_archivo = patron_archivo.trim();
@@ -246,8 +275,19 @@ export class TareoController {
 
   static async eliminarConfiguracion(req: Request, res: Response): Promise<void> {
     try {
-      const { id } = req.params;
-      const configuracionId = parseInt(id, 10);
+      const idParam = req.params.id;
+      
+      if (!idParam) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'ID de configuracion es requerido',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const configuracionId = parseInt(idParam, 10);
 
       if (isNaN(configuracionId)) {
         const errorResponse: ApiErrorResponse = {
@@ -294,10 +334,9 @@ export class TareoController {
 
   static async procesarArchivoIndividual(req: Request, res: Response): Promise<void> {
     try {
-      const { drive_id } = req.params;
-      const { forzar_reproceso } = req.body;
-
-      if (!drive_id || typeof drive_id !== 'string' || drive_id.trim() === '') {
+      const driveIdParam = req.params.drive_id;
+      
+      if (!driveIdParam || typeof driveIdParam !== 'string' || driveIdParam.trim() === '') {
         const errorResponse: ApiErrorResponse = {
           success: false,
           message: 'El parametro "drive_id" es requerido',
@@ -306,6 +345,9 @@ export class TareoController {
         res.status(400).json(errorResponse);
         return;
       }
+
+      const drive_id: string = driveIdParam;
+      const { forzar_reproceso } = req.body;
 
       const driveIdPattern = /^[a-zA-Z0-9_-]+$/;
       if (!driveIdPattern.test(drive_id)) {

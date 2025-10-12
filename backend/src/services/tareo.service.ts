@@ -306,19 +306,29 @@ export class TareoService {
       let empleadosInsertados = 0;
       let empleadosConErrores = 0;
       const erroresProcesamiento: string[] = [];
-
       for (const empleadoData of empleadosValidados) {
         try {
+          let vueltasValue: number = 0;
+          
+          if (empleadoData.vueltas !== undefined && empleadoData.vueltas !== null && empleadoData.vueltas !== '') {
+            if (typeof empleadoData.vueltas === 'string') {
+              const parsed = parseInt(empleadoData.vueltas, 10);
+              vueltasValue = isNaN(parsed) ? 0 : parsed;
+            } else if (typeof empleadoData.vueltas === 'number') {
+              vueltasValue = empleadoData.vueltas;
+            }
+          }
+
           await prisma.tareoEmpleado.create({
             data: {
               tareo_id: tareoId,
               empleado_id: empleadoData.empleado_id,
               dni: empleadoData.dni,
-              zona: empleadoData.zona,
-              placa: empleadoData.placa,
-              cut: empleadoData.cut,
-              tipo_unidad: empleadoData.tipo_unidad,
-              vueltas: empleadoData.vueltas,
+              zona: empleadoData.zona || null,
+              placa: empleadoData.placa || null,
+              cut: empleadoData.cut || null,
+              tipo_unidad: empleadoData.tipo_unidad || null,
+              vueltas: vueltasValue,
               dias_trabajados: empleadoData.dias_trabajados,
               dias_doble_turno: empleadoData.dias_doble_turno,
               dias_faltas: empleadoData.dias_faltas,
@@ -331,7 +341,7 @@ export class TareoService {
               dias_licencia_sin_goce: empleadoData.dias_licencia_sin_goce,
               dias_suspension: empleadoData.dias_suspension,
               feriados_trabajados: empleadoData.feriados_trabajados,
-              observaciones: empleadoData.observaciones
+              observaciones: empleadoData.observaciones || null
             }
           });
           
@@ -367,7 +377,7 @@ export class TareoService {
             tamaño: resultadoDescarga.info?.tamaño || 0,
             drive_id: driveId,
             ubicacion: datosParseo.ubicacion,
-            turno: datosParseo.turno,
+            turno: datosParseo.turno || null,
             mes_anio: datosParseo.mes_anio
           },
           procesamiento: {
@@ -382,8 +392,8 @@ export class TareoService {
             empleados_actualizados: 0
           }
         },
-        errores: erroresProcesamiento.length > 0 ? erroresProcesamiento : undefined,
-        advertencias: resultadoXlsx.errores
+        ...(erroresProcesamiento.length > 0 && { errores: erroresProcesamiento }),
+        ...(resultadoXlsx.errores && resultadoXlsx.errores.length > 0 && { advertencias: resultadoXlsx.errores })
       };
 
       console.log(`Procesamiento completado: ${empleadosInsertados}/${empleadosValidados.length} empleados insertados`);
@@ -416,13 +426,13 @@ export class TareoService {
       const empleadoProcesado: EmpleadoProcesado = {
         dni: empleadoXlsx.dni,
         empleado_id: empleadoBD?.id || null,
-        nombres: empleadoXlsx.nombres || undefined,
-        zona: empleadoXlsx.zona || undefined,
-        placa: empleadoXlsx.placa || undefined,
-        cut: empleadoXlsx.cut || undefined,
-        tipo_unidad_maneja: empleadoXlsx.tipo_unidad_maneja || undefined,
-        tipo_unidad: empleadoXlsx.tipo_unidad || undefined,
-        vueltas: empleadoXlsx.vueltas || undefined,
+        nombres: empleadoXlsx.nombres,
+        zona: empleadoXlsx.zona,
+        placa: empleadoXlsx.placa,
+        cut: empleadoXlsx.cut,
+        tipo_unidad_maneja: empleadoXlsx.tipo_unidad_maneja,
+        tipo_unidad: empleadoXlsx.tipo_unidad,
+        vueltas: empleadoXlsx.vueltas,
         dias_trabajados: empleadoXlsx.dias_trabajados || 0,
         dias_doble_turno: empleadoXlsx.dias_doble_turno || 0,
         dias_faltas: empleadoXlsx.dias_faltas || 0,
@@ -435,7 +445,7 @@ export class TareoService {
         dias_licencia_sin_goce: empleadoXlsx.dias_licencia_sin_goce || 0,
         dias_suspension: empleadoXlsx.dias_suspension || 0,
         feriados_trabajados: empleadoXlsx.feriados_trabajados || 0,
-        observaciones: empleadoXlsx.observaciones || undefined,
+        observaciones: empleadoXlsx.observaciones,
         fila_original: empleadoXlsx.filaOriginal || 0
       };
 
@@ -567,7 +577,7 @@ export class TareoService {
           return {
             nombre: nombreArchivo,
             ubicacion,
-            turno,
+            turno: turno || null,
             mes_anio,
             drive_id: '',
             drive_url: ''

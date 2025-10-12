@@ -9,14 +9,14 @@ export interface TareoConfiguracion {
 
 export interface TareoConfiguracionRequest {
   drive_folder_id: string;
-  patron_archivo?: string;
-  activo?: boolean;
+  patron_archivo?: string | undefined;
+  activo?: boolean | undefined;
 }
 
 export interface TareoConfiguracionUpdate {
-  drive_folder_id?: string;
-  patron_archivo?: string;
-  activo?: boolean;
+  drive_folder_id?: string | undefined;
+  patron_archivo?: string | undefined;
+  activo?: boolean | undefined;
 }
 
 export interface Tareo {
@@ -45,7 +45,7 @@ export interface TareoEmpleado {
   cut: string | null;
   tipo_unidad_maneja: string | null;
   tipo_unidad: string | null;
-  vueltas: string | null;
+  vueltas: number;
   dias_trabajados: number;
   dias_doble_turno: number;
   dias_faltas: number;
@@ -76,7 +76,7 @@ export interface PatronNombre {
   patron: RegExp;
   grupos: {
     ubicacion: number;
-    turno?: number;
+    turno?: number | undefined;
     mes: number;
     anio: number;
   };
@@ -84,12 +84,12 @@ export interface PatronNombre {
 
 export interface ProcesamientoArchivoRequest {
   drive_id: string;
-  forzar_reproceso?: boolean;
+  forzar_reproceso?: boolean | undefined;
 }
 
 export interface ProcesamientoArchivoResult {
   success: boolean;
-  tareo_id?: number;
+  tareo_id?: number | undefined;
   mensaje: string;
   detalles?: {
     archivo_info: {
@@ -111,21 +111,21 @@ export interface ProcesamientoArchivoResult {
       empleados_insertados: number;
       empleados_actualizados: number;
     };
-  };
-  errores?: string[];
-  advertencias?: string[];
+  } | undefined;
+  errores?: string[] | undefined;
+  advertencias?: string[] | undefined;
 }
 
 export interface EmpleadoProcesado {
   dni: string;
   empleado_id: number | null;
-  nombres?: string;
-  zona?: string;
-  placa?: string;
-  cut?: string;
-  tipo_unidad_maneja?: string;
-  tipo_unidad?: string;
-  vueltas: number;
+  nombres?: string | undefined;
+  zona?: string | undefined;
+  placa?: string | undefined;
+  cut?: string | undefined;
+  tipo_unidad_maneja?: string | undefined;
+  tipo_unidad?: string | undefined;
+  vueltas?: string | number | undefined;
   dias_trabajados: number;
   dias_doble_turno: number;
   dias_faltas: number;
@@ -138,7 +138,7 @@ export interface EmpleadoProcesado {
   dias_licencia_sin_goce: number;
   dias_suspension: number;
   feriados_trabajados: number;
-  observaciones?: string;
+  observaciones?: string | undefined;
   fila_original: number;
 }
 
@@ -161,8 +161,8 @@ export interface ResumenProcesamientoMasivo {
 }
 
 export interface FiltrosProcesamiento {
-  mes_anio?: string;
-  ubicaciones?: string[];
-  solo_pendientes?: boolean;
-  incluir_errores?: boolean;
+  mes_anio?: string | undefined;
+  ubicaciones?: string[] | undefined;
+  solo_pendientes?: boolean | undefined;
+  incluir_errores?: boolean | undefined;
 }

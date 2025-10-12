@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import type { EmpleadoCompleto, EmpleadoMatrizPersonal, MatrizPersonalResponse } from '../types/empleado.types.js';
+import type { EmpleadoCompleto, EmpleadoMatrizPersonal, MatrizPersonalResponse } from '../types/empleado.types';
 
 // Inicializar cliente Prisma de forma segura
 const prisma = new PrismaClient({

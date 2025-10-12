@@ -6,6 +6,13 @@ export interface ApiResponse<T = any> {
   timestamp?: string;
 }
 
+export interface ApiErrorResponse {
+  success: false;
+  message: string;
+  error?: any;
+  timestamp?: string;
+}
+
 export interface HealthCheckData {
   timestamp: string;
   uptime: string;

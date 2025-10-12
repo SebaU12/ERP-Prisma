@@ -1,11 +1,10 @@
 import { Request, Response } from 'express';
-import { EmpleadoService } from '../services/empleado.service.js';
-import type { ApiResponse, ApiErrorResponse } from '../types/api.types.js';
-import type { MatrizPersonalResponse, EmpleadoMatrizPersonal } from '../types/empleado.types.js';
+import { EmpleadoService } from '../services/empleado.service';
+import type { ApiResponse, ApiErrorResponse } from '../types/api.types';
+import type { MatrizPersonalResponse, EmpleadoMatrizPersonal } from '../types/empleado.types';
 
 export class EmpleadoController {
   
-  // Obtener matriz de datos personales de todos los empleados
   static async obtenerMatrizPersonal(req: Request, res: Response): Promise<void> {
     try {
       const matrizData = await EmpleadoService.obtenerMatrizPersonal();
@@ -32,16 +31,26 @@ export class EmpleadoController {
     }
   }
 
-  // Obtener datos personales de un empleado específico
   static async obtenerEmpleadoPorId(req: Request, res: Response): Promise<void> {
     try {
-      const { id } = req.params;
-      const empleadoId = parseInt(id, 10);
+      const idParam = req.params.id;
+      
+      if (!idParam) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'ID de empleado es requerido',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const empleadoId = parseInt(idParam, 10);
 
       if (isNaN(empleadoId)) {
         const errorResponse: ApiErrorResponse = {
           success: false,
-          message: 'ID de empleado inválido. Debe ser un número.',
+          message: 'ID de empleado invalido. Debe ser un numero.',
           timestamp: new Date().toISOString()
         };
         res.status(400).json(errorResponse);
@@ -53,7 +62,7 @@ export class EmpleadoController {
       if (!empleado) {
         const errorResponse: ApiErrorResponse = {
           success: false,
-          message: `No se encontró empleado con ID ${empleadoId}`,
+          message: `No se encontro empleado con ID ${empleadoId}`,
           timestamp: new Date().toISOString()
         };
         res.status(404).json(errorResponse);
@@ -82,7 +91,6 @@ export class EmpleadoController {
     }
   }
 
-  // Obtener solo empleados activos
   static async obtenerEmpleadosActivos(req: Request, res: Response): Promise<void> {
     try {
       const matrizData = await EmpleadoService.obtenerEmpleadosActivos();
@@ -109,26 +117,25 @@ export class EmpleadoController {
     }
   }
 
-  // Obtener empleados por área
   static async obtenerEmpleadosPorArea(req: Request, res: Response): Promise<void> {
     try {
-      const { area } = req.query;
+      const areaParam = req.query.area;
 
-      if (!area || typeof area !== 'string') {
+      if (!areaParam || typeof areaParam !== 'string') {
         const errorResponse: ApiErrorResponse = {
           success: false,
-          message: 'Parámetro "area" es requerido y debe ser una cadena de texto',
+          message: 'Parametro "area" es requerido y debe ser una cadena de texto',
           timestamp: new Date().toISOString()
         };
         res.status(400).json(errorResponse);
         return;
       }
 
-      const matrizData = await EmpleadoService.obtenerEmpleadosPorArea(area);
+      const matrizData = await EmpleadoService.obtenerEmpleadosPorArea(areaParam);
       
       const response: ApiResponse<MatrizPersonalResponse> = {
         success: true,
-        message: `Empleados del área "${area}" obtenidos exitosamente. ${matrizData.totalEmpleados} empleados encontrados.`,
+        message: `Empleados del area "${areaParam}" obtenidos exitosamente. ${matrizData.totalEmpleados} empleados encontrados.`,
         data: matrizData,
         timestamp: new Date().toISOString()
       };
@@ -139,7 +146,7 @@ export class EmpleadoController {
       
       const errorResponse: ApiErrorResponse = {
         success: false,
-        message: 'Error interno del servidor al obtener empleados por área',
+        message: 'Error interno del servidor al obtener empleados por area',
         error: process.env.NODE_ENV === 'development' ? error : undefined,
         timestamp: new Date().toISOString()
       };
@@ -148,40 +155,35 @@ export class EmpleadoController {
     }
   }
 
-  // Obtener resumen estadístico de la matriz personal
   static async obtenerResumenMatrizPersonal(req: Request, res: Response): Promise<void> {
     try {
       const matrizData = await EmpleadoService.obtenerMatrizPersonal();
       
-      // Calcular estadísticas
       const empleados = matrizData.empleados;
       const totalEmpleados = empleados.length;
       
-      // Contar por área
-      const porArea = empleados.reduce((acc, emp) => {
-        const area = emp.AREA || 'Sin área';
-        acc[area] = (acc[area] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
+      const porArea: Record<string, number> = {};
+      const porSexo: Record<string, number> = {};
+      const porEstadoCivil: Record<string, number> = {};
 
-      // Contar por sexo
-      const porSexo = empleados.reduce((acc, emp) => {
-        const sexo = emp.SEXO === 'M' ? 'Masculino' : emp.SEXO === 'F' ? 'Femenino' : 'No especificado';
-        acc[sexo] = (acc[sexo] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
+      empleados.forEach(emp => {
+        const area = emp.area || 'Sin area';
+        porArea[area] = (porArea[area] || 0) + 1;
+        
+        const sexo = emp.sexo === 'M' ? 'Masculino' : emp.sexo === 'F' ? 'Femenino' : 'No especificado';
+        porSexo[sexo] = (porSexo[sexo] || 0) + 1;
+        
+        const estado = emp.estado_civil || 'No especificado';
+        porEstadoCivil[estado] = (porEstadoCivil[estado] || 0) + 1;
+      });
 
-      // Contar empleados con hijos
-      const conHijos = empleados.filter(emp => 
-        (emp["0-3"] + emp["3-6"] + emp["6-9"] + emp["9-12"]) > 0
-      ).length;
-
-      // Contar por estado civil
-      const porEstadoCivil = empleados.reduce((acc, emp) => {
-        const estado = emp.ESTADO_CIVIL || 'No especificado';
-        acc[estado] = (acc[estado] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
+      const conHijos = empleados.filter(emp => {
+        const hijos_0_3 = typeof emp['0_3'] === 'number' ? emp['0_3'] : 0;
+        const hijos_3_6 = typeof emp['3_6'] === 'number' ? emp['3_6'] : 0;
+        const hijos_6_9 = typeof emp['6_9'] === 'number' ? emp['6_9'] : 0;
+        const hijos_9_12 = typeof emp['9_12'] === 'number' ? emp['9_12'] : 0;
+        return (hijos_0_3 + hijos_3_6 + hijos_6_9 + hijos_9_12) > 0;
+      }).length;
 
       const resumen = {
         totalEmpleados,
@@ -196,7 +198,7 @@ export class EmpleadoController {
           porcentajeConHijos: totalEmpleados > 0 ? Math.round((conHijos / totalEmpleados) * 100) : 0,
           promedioContratosActivosPorEmpleado: totalEmpleados > 0 ? 
             Math.round((empleados.reduce((sum, emp) => {
-              const contratos = Object.keys(emp).filter(key => key.includes('_CONTRATO') && emp[key] !== null);
+              const contratos = Object.keys(emp).filter(key => key.includes('contrato_') && emp[key] !== null && emp[key] !== '');
               return sum + contratos.length;
             }, 0) / totalEmpleados) * 100) / 100 : 0
         }
