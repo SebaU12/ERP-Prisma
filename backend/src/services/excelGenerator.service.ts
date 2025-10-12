@@ -52,7 +52,7 @@ export class ExcelGeneratorService {
     };
   }
 
-  static async generarMatrizOperativos(empleados: EmpleadoMatrizPersonal[]): Promise<ExcelJS.Buffer> {
+  static async generarMatrizOperativos(empleados: EmpleadoMatrizPersonal[]): Promise<Buffer> {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Matriz Personal Operativos');
 
@@ -176,14 +176,15 @@ export class ExcelGeneratorService {
 
     worksheet.views = [{ state: 'frozen', xSplit: 0, ySplit: 1 }];
 
-    return await workbook.xlsx.writeBuffer();
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
   }
 
-  static async generarMatrizAdministrativos(empleados: EmpleadoMatrizPersonal[]): Promise<ExcelJS.Buffer> {
+  static async generarMatrizAdministrativos(empleados: EmpleadoMatrizPersonal[]): Promise<Buffer> {
     return await this.generarMatrizOperativos(empleados);
   }
 
-  static async generarMatrizCesados(empleados: EmpleadoMatrizPersonal[]): Promise<ExcelJS.Buffer> {
+  static async generarMatrizCesados(empleados: EmpleadoMatrizPersonal[]): Promise<Buffer> {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Matriz Personal Cesados');
 
@@ -301,6 +302,7 @@ export class ExcelGeneratorService {
 
     worksheet.views = [{ state: 'frozen', xSplit: 0, ySplit: 1 }];
 
-    return await workbook.xlsx.writeBuffer();
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
   }
 }

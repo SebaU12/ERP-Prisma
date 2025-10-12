@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import type ExcelJS from 'exceljs';
 import { EmpleadoService } from '../services/empleado.service';
 import type { ApiResponse, ApiErrorResponse } from '../types/api.types';
 import type { MatrizPersonalResponse, EmpleadoMatrizPersonal } from '../types/empleado.types';
@@ -360,7 +359,7 @@ export class EmpleadoController {
       
       let matrizData: MatrizPersonalResponse;
       let nombreArchivo: string;
-      let buffer: ExcelJS.Buffer;
+      let buffer: Buffer;
       
       if (tipoParam) {
         const tiposValidos = ['OPERATIVO', 'ADMINISTRATIVO', 'CESADO'];
