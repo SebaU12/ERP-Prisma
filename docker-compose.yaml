@@ -17,9 +17,9 @@ services:
       - erp_network
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U erp_user -d erp_prisma_db']
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   pgadmin:
     image: dpage/pgadmin4:latest
@@ -61,13 +61,7 @@ services:
     networks:
       - erp_network
     healthcheck:
-      test:
-        [
-          'CMD',
-          'node',
-          '-e',
-          "require('http').get('http://localhost:3001/api/health/check', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})",
-        ]
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:3001/api/health/check']
       interval: 30s
       timeout: 10s
       retries: 3

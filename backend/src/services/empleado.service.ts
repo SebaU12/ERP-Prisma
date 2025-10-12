@@ -115,6 +115,14 @@ export class EmpleadoService {
       return `${day}/${month}/${year}`;
     };
 
+    const convertirAString = (valor: any): string | null => {
+      if (valor === null || valor === undefined) return null;
+      if (typeof valor === 'string') return valor;
+      if (typeof valor === 'boolean') return valor ? 'X' : null;
+      if (valor instanceof Date) return formatearFecha(valor);
+      return String(valor);
+    };
+
     const contratoActual = empleado.contratos.find(c => c.estado === 'VIGENTE') || 
                           empleado.contratos[empleado.contratos.length - 1];
 
@@ -138,33 +146,33 @@ export class EmpleadoService {
       direccion: empleado.contacto?.direccion || '',
       movil: empleado.contacto?.telefono_movil || null,
       
-      f_16_ficha_registral: empleado.documentacion?.f16_ficha_registral || null,
-      decl_jurada_domicilio: empleado.documentacion?.decl_jurada_domicilio || null,
-      copia_dni: empleado.documentacion?.copia_dni || null,
-      copia_brevete: empleado.documentacion?.copia_brevete || null,
+      f_16_ficha_registral: convertirAString(empleado.documentacion?.f16_ficha_registral),
+      decl_jurada_domicilio: convertirAString(empleado.documentacion?.decl_jurada_domicilio),
+      copia_dni: convertirAString(empleado.documentacion?.copia_dni),
+      copia_brevete: convertirAString(empleado.documentacion?.copia_brevete),
       fecha_vencimiento_brevete: empleado.documentacion?.fecha_vencimiento_brevete ? 
         formatearFechaIngreso(empleado.documentacion.fecha_vencimiento_brevete) : null,
-      carnet_sanidad: empleado.documentacion?.carnet_sanidad || null,
+      carnet_sanidad: convertirAString(empleado.documentacion?.carnet_sanidad),
       ante_policiales_fecha_emision: empleado.documentacion?.ante_policiales_fecha_emision ? 
         formatearFecha(empleado.documentacion.ante_policiales_fecha_emision) : null,
       ante_penales_fecha_emision: empleado.documentacion?.ante_penales_fecha_emision ? 
         formatearFecha(empleado.documentacion.ante_penales_fecha_emision) : null,
       ante_judiciales_fecha_emision: empleado.documentacion?.ante_judiciales_fecha_emision ? 
         formatearFecha(empleado.documentacion.ante_judiciales_fecha_emision) : null,
-      curriculum_vitae: empleado.documentacion?.curriculum_vitae || null,
-      alta_sunat: empleado.documentacion?.alta_sunat || null,
-      dni_hijos: empleado.documentacion?.dni_hijos || null,
+      curriculum_vitae: convertirAString(empleado.documentacion?.curriculum_vitae),
+      alta_sunat: convertirAString(empleado.documentacion?.alta_sunat),
+      dni_hijos: convertirAString(empleado.documentacion?.dni_hijos),
       certificados: empleado.documentacion?.certificados || null,
-      anexo_ii_contrato: empleado.documentacion?.anexo_ii_contrato || null,
+      anexo_ii_contrato: convertirAString(empleado.documentacion?.anexo_ii_contrato),
       
-      cargo_politica_salarial: empleado.informacion_laboral?.cargo_politica_salarial || null,
+      cargo_politica_salarial: (empleado.informacion_laboral as any)?.cargo_politica_salarial ?? null,
       tipo_contrato: contratoActual?.tipo_contrato || null,
       vencimiento_contrato: contratoActual?.fecha_vencimiento ? 
         formatearFechaIngreso(contratoActual.fecha_vencimiento) : 'INDETERMINADO',
       
       observacion: contratoActual?.observaciones || null,
-      fecha_ceses: empleado.informacion_laboral?.fecha_ceses ? 
-        formatearFechaIngreso(empleado.informacion_laboral.fecha_ceses) : null,
+      fecha_ceses: (empleado.informacion_laboral as any)?.fecha_ceses ? 
+        formatearFechaIngreso((empleado.informacion_laboral as any).fecha_ceses) : null,
     };
 
     if (empleado.informacion_hijos) {
