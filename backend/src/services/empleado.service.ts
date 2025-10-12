@@ -6,15 +6,28 @@ const prisma = new PrismaClient({
 });
 
 export class EmpleadoService {
-  static async obtenerMatrizPersonal(): Promise<MatrizPersonalResponse> {
+  static async obtenerMatrizPersonal(tipoEmpleadoId?: number): Promise<MatrizPersonalResponse> {
     try {
       if (!prisma) {
         throw new Error('Cliente Prisma no inicializado');
       }
 
+      const whereClause = tipoEmpleadoId 
+        ? {
+            informacion_laboral: {
+              tipo_empleado_id: tipoEmpleadoId
+            }
+          }
+        : {};
+
       const empleados = await prisma.empleado.findMany({
+        where: whereClause,
         include: {
-          informacion_laboral: true,
+          informacion_laboral: {
+            include: {
+              tipo_empleado: true
+            }
+          },
           contacto: true,
           documentacion: true,
           contratos: {
@@ -22,7 +35,8 @@ export class EmpleadoService {
               numero_contrato: 'asc'
             }
           },
-          informacion_hijos: true
+          informacion_hijos: true,
+          informacion_bancaria: true
         }
       });
 
@@ -50,6 +64,32 @@ export class EmpleadoService {
     }
   }
 
+  static async obtenerMatrizPersonalPorTipo(tipoNombre: string): Promise<MatrizPersonalResponse> {
+    try {
+      if (!prisma) {
+        throw new Error('Cliente Prisma no inicializado');
+      }
+
+      const tipoEmpleado = await prisma.tipoEmpleado.findFirst({
+        where: {
+          nombre: {
+            equals: tipoNombre.toUpperCase(),
+            mode: 'insensitive'
+          }
+        }
+      });
+
+      if (!tipoEmpleado) {
+        throw new Error(`Tipo de empleado "${tipoNombre}" no encontrado`);
+      }
+
+      return await this.obtenerMatrizPersonal(tipoEmpleado.id);
+    } catch (error) {
+      console.error('Error al obtener matriz personal por tipo:', error);
+      throw error;
+    }
+  }
+
   static async obtenerEmpleadoPorId(id: number): Promise<EmpleadoMatrizPersonal | null> {
     try {
       if (!prisma) {
@@ -59,7 +99,11 @@ export class EmpleadoService {
       const empleado = await prisma.empleado.findUnique({
         where: { id },
         include: {
-          informacion_laboral: true,
+          informacion_laboral: {
+            include: {
+              tipo_empleado: true
+            }
+          },
           contacto: true,
           documentacion: true,
           contratos: {
@@ -67,7 +111,8 @@ export class EmpleadoService {
               numero_contrato: 'asc'
             }
           },
-          informacion_hijos: true
+          informacion_hijos: true,
+          informacion_bancaria: true
         }
       });
 
@@ -211,7 +256,11 @@ export class EmpleadoService {
           }
         },
         include: {
-          informacion_laboral: true,
+          informacion_laboral: {
+            include: {
+              tipo_empleado: true
+            }
+          },
           contacto: true,
           documentacion: true,
           contratos: {
@@ -219,7 +268,8 @@ export class EmpleadoService {
               numero_contrato: 'asc'
             }
           },
-          informacion_hijos: true
+          informacion_hijos: true,
+          informacion_bancaria: true
         }
       });
 
@@ -263,7 +313,11 @@ export class EmpleadoService {
           }
         },
         include: {
-          informacion_laboral: true,
+          informacion_laboral: {
+            include: {
+              tipo_empleado: true
+            }
+          },
           contacto: true,
           documentacion: true,
           contratos: {
@@ -271,7 +325,8 @@ export class EmpleadoService {
               numero_contrato: 'asc'
             }
           },
-          informacion_hijos: true
+          informacion_hijos: true,
+          informacion_bancaria: true
         }
       });
 
@@ -296,6 +351,33 @@ export class EmpleadoService {
       }
       
       throw new Error(`Error interno del servidor al obtener empleados por area: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+    }
+  }
+
+  static async obtenerTiposEmpleado(): Promise<Array<{id: number, nombre: string, descripcion: string | null}>> {
+    try {
+      if (!prisma) {
+        throw new Error('Cliente Prisma no inicializado');
+      }
+
+      const tipos = await prisma.tipoEmpleado.findMany({
+        where: {
+          activo: true
+        },
+        select: {
+          id: true,
+          nombre: true,
+          descripcion: true
+        },
+        orderBy: {
+          id: 'asc'
+        }
+      });
+
+      return tipos;
+    } catch (error) {
+      console.error('Error al obtener tipos de empleado:', error);
+      throw new Error(`Error interno del servidor al obtener tipos de empleado: ${error instanceof Error ? error.message : 'Error desconocido'}`);
     }
   }
 

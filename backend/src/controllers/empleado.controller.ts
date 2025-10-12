@@ -1,17 +1,41 @@
 import { Request, Response } from 'express';
+import type ExcelJS from 'exceljs';
 import { EmpleadoService } from '../services/empleado.service';
 import type { ApiResponse, ApiErrorResponse } from '../types/api.types';
 import type { MatrizPersonalResponse, EmpleadoMatrizPersonal } from '../types/empleado.types';
+import { ExcelGeneratorService } from '../services/excelGenerator.service';
 
 export class EmpleadoController {
   
   static async obtenerMatrizPersonal(req: Request, res: Response): Promise<void> {
     try {
-      const matrizData = await EmpleadoService.obtenerMatrizPersonal();
+      const tipoParam = req.query.tipo as string | undefined;
       
+      let matrizData: MatrizPersonalResponse;
+      
+      if (tipoParam) {
+        const tiposValidos = ['OPERATIVO', 'ADMINISTRATIVO', 'CESADO'];
+        const tipoUpper = tipoParam.toUpperCase();
+        
+        if (!tiposValidos.includes(tipoUpper)) {
+          const errorResponse: ApiErrorResponse = {
+            success: false,
+            message: `Tipo de empleado invalido. Valores permitidos: ${tiposValidos.join(', ')}`,
+            timestamp: new Date().toISOString()
+          };
+          res.status(400).json(errorResponse);
+          return;
+        }
+        
+        matrizData = await EmpleadoService.obtenerMatrizPersonalPorTipo(tipoUpper);
+      } else {
+        matrizData = await EmpleadoService.obtenerMatrizPersonal();
+      }
+      
+      const tipoTexto = tipoParam ? ` de tipo ${tipoParam.toUpperCase()}` : '';
       const response: ApiResponse<MatrizPersonalResponse> = {
         success: true,
-        message: `Matriz personal obtenida exitosamente. ${matrizData.totalEmpleados} empleados encontrados.`,
+        message: `Matriz personal${tipoTexto} obtenida exitosamente. ${matrizData.totalEmpleados} empleados encontrados.`,
         data: matrizData,
         timestamp: new Date().toISOString()
       };
@@ -22,7 +46,111 @@ export class EmpleadoController {
       
       const errorResponse: ApiErrorResponse = {
         success: false,
-        message: 'Error interno del servidor al obtener matriz personal',
+        message: error instanceof Error ? error.message : 'Error interno del servidor al obtener matriz personal',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async obtenerMatrizPersonalOperativos(req: Request, res: Response): Promise<void> {
+    try {
+      const matrizData = await EmpleadoService.obtenerMatrizPersonalPorTipo('OPERATIVO');
+      
+      const response: ApiResponse<MatrizPersonalResponse> = {
+        success: true,
+        message: `Matriz personal de empleados OPERATIVOS obtenida exitosamente. ${matrizData.totalEmpleados} empleados encontrados.`,
+        data: matrizData,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en obtenerMatrizPersonalOperativos:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error interno del servidor al obtener empleados operativos',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async obtenerMatrizPersonalAdministrativos(req: Request, res: Response): Promise<void> {
+    try {
+      const matrizData = await EmpleadoService.obtenerMatrizPersonalPorTipo('ADMINISTRATIVO');
+      
+      const response: ApiResponse<MatrizPersonalResponse> = {
+        success: true,
+        message: `Matriz personal de empleados ADMINISTRATIVOS obtenida exitosamente. ${matrizData.totalEmpleados} empleados encontrados.`,
+        data: matrizData,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en obtenerMatrizPersonalAdministrativos:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error interno del servidor al obtener empleados administrativos',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async obtenerMatrizPersonalCesados(req: Request, res: Response): Promise<void> {
+    try {
+      const matrizData = await EmpleadoService.obtenerMatrizPersonalPorTipo('CESADO');
+      
+      const response: ApiResponse<MatrizPersonalResponse> = {
+        success: true,
+        message: `Matriz personal de empleados CESADOS obtenida exitosamente. ${matrizData.totalEmpleados} empleados encontrados.`,
+        data: matrizData,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en obtenerMatrizPersonalCesados:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error interno del servidor al obtener empleados cesados',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async obtenerTiposEmpleado(req: Request, res: Response): Promise<void> {
+    try {
+      const tipos = await EmpleadoService.obtenerTiposEmpleado();
+      
+      const response: ApiResponse<typeof tipos> = {
+        success: true,
+        message: `${tipos.length} tipos de empleado encontrados`,
+        data: tipos,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en obtenerTiposEmpleado:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error interno del servidor al obtener tipos de empleado',
         error: process.env.NODE_ENV === 'development' ? error : undefined,
         timestamp: new Date().toISOString()
       };
@@ -218,6 +346,143 @@ export class EmpleadoController {
       const errorResponse: ApiErrorResponse = {
         success: false,
         message: 'Error interno del servidor al obtener resumen de matriz personal',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async descargarMatrizExcel(req: Request, res: Response): Promise<void> {
+    try {
+      const tipoParam = req.query.tipo as string | undefined;
+      
+      let matrizData: MatrizPersonalResponse;
+      let nombreArchivo: string;
+      let buffer: ExcelJS.Buffer;
+      
+      if (tipoParam) {
+        const tiposValidos = ['OPERATIVO', 'ADMINISTRATIVO', 'CESADO'];
+        const tipoUpper = tipoParam.toUpperCase();
+        
+        if (!tiposValidos.includes(tipoUpper)) {
+          const errorResponse: ApiErrorResponse = {
+            success: false,
+            message: `Tipo de empleado invalido. Valores permitidos: ${tiposValidos.join(', ')}`,
+            timestamp: new Date().toISOString()
+          };
+          res.status(400).json(errorResponse);
+          return;
+        }
+        
+        matrizData = await EmpleadoService.obtenerMatrizPersonalPorTipo(tipoUpper);
+        
+        switch (tipoUpper) {
+          case 'OPERATIVO':
+            buffer = await ExcelGeneratorService.generarMatrizOperativos(matrizData.empleados);
+            nombreArchivo = 'Matriz_Personal_Operativos.xlsx';
+            break;
+          case 'ADMINISTRATIVO':
+            buffer = await ExcelGeneratorService.generarMatrizAdministrativos(matrizData.empleados);
+            nombreArchivo = 'Matriz_Personal_Administrativos.xlsx';
+            break;
+          case 'CESADO':
+            buffer = await ExcelGeneratorService.generarMatrizCesados(matrizData.empleados);
+            nombreArchivo = 'Matriz_Personal_Cesados.xlsx';
+            break;
+          default:
+            throw new Error('Tipo no soportado');
+        }
+      } else {
+        matrizData = await EmpleadoService.obtenerMatrizPersonal();
+        buffer = await ExcelGeneratorService.generarMatrizOperativos(matrizData.empleados);
+        nombreArchivo = 'Matriz_Personal_Completa.xlsx';
+      }
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      res.setHeader('Content-Length', buffer.length);
+      
+      res.send(buffer);
+    } catch (error) {
+      console.error('Error en descargarMatrizExcel:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: error instanceof Error ? error.message : 'Error interno del servidor al generar archivo Excel',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async descargarMatrizOperativosExcel(req: Request, res: Response): Promise<void> {
+    try {
+      const matrizData = await EmpleadoService.obtenerMatrizPersonalPorTipo('OPERATIVO');
+      const buffer = await ExcelGeneratorService.generarMatrizOperativos(matrizData.empleados);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="Matriz_Personal_Operativos.xlsx"');
+      res.setHeader('Content-Length', buffer.length);
+      
+      res.send(buffer);
+    } catch (error) {
+      console.error('Error en descargarMatrizOperativosExcel:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error interno del servidor al generar archivo Excel de operativos',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async descargarMatrizAdministrativosExcel(req: Request, res: Response): Promise<void> {
+    try {
+      const matrizData = await EmpleadoService.obtenerMatrizPersonalPorTipo('ADMINISTRATIVO');
+      const buffer = await ExcelGeneratorService.generarMatrizAdministrativos(matrizData.empleados);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="Matriz_Personal_Administrativos.xlsx"');
+      res.setHeader('Content-Length', buffer.length);
+      
+      res.send(buffer);
+    } catch (error) {
+      console.error('Error en descargarMatrizAdministrativosExcel:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error interno del servidor al generar archivo Excel de administrativos',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async descargarMatrizCesadosExcel(req: Request, res: Response): Promise<void> {
+    try {
+      const matrizData = await EmpleadoService.obtenerMatrizPersonalPorTipo('CESADO');
+      const buffer = await ExcelGeneratorService.generarMatrizCesados(matrizData.empleados);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="Matriz_Personal_Cesados.xlsx"');
+      res.setHeader('Content-Length', buffer.length);
+      
+      res.send(buffer);
+    } catch (error) {
+      console.error('Error en descargarMatrizCesadosExcel:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error interno del servidor al generar archivo Excel de cesados',
         error: process.env.NODE_ENV === 'development' ? error : undefined,
         timestamp: new Date().toISOString()
       };

@@ -3,19 +3,30 @@ import { EmpleadoController } from '../controllers/empleado.controller';
 
 const router = Router();
 
-// GET /api/empleados/matriz-personal - Obtener matriz completa de datos personales
 router.get('/matriz-personal', EmpleadoController.obtenerMatrizPersonal);
 
-// GET /api/empleados/matriz-personal/resumen - Obtener resumen estadístico
+router.get('/matriz-personal/operativos', EmpleadoController.obtenerMatrizPersonalOperativos);
+
+router.get('/matriz-personal/administrativos', EmpleadoController.obtenerMatrizPersonalAdministrativos);
+
+router.get('/matriz-personal/cesados', EmpleadoController.obtenerMatrizPersonalCesados);
+
 router.get('/matriz-personal/resumen', EmpleadoController.obtenerResumenMatrizPersonal);
 
-// GET /api/empleados/activos - Obtener solo empleados activos
+router.get('/matriz-personal/excel', EmpleadoController.descargarMatrizExcel);
+
+router.get('/matriz-personal/operativos/excel', EmpleadoController.descargarMatrizOperativosExcel);
+
+router.get('/matriz-personal/administrativos/excel', EmpleadoController.descargarMatrizAdministrativosExcel);
+
+router.get('/matriz-personal/cesados/excel', EmpleadoController.descargarMatrizCesadosExcel);
+
+router.get('/tipos', EmpleadoController.obtenerTiposEmpleado);
+
 router.get('/activos', EmpleadoController.obtenerEmpleadosActivos);
 
-// GET /api/empleados/por-area - Obtener empleados por área (query parameter: area)
 router.get('/por-area', EmpleadoController.obtenerEmpleadosPorArea);
 
-// GET /api/empleados/:id - Obtener empleado específico por ID
 router.get('/:id', EmpleadoController.obtenerEmpleadoPorId);
 
 export default router;

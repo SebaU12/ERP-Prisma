@@ -7,8 +7,8 @@
 **Cliente:** TECNOLOGIAS ECOLOGICAS PRISMA SAC  
 **Proyecto:** Sistema ERP - Especificacion Base de Datos  
 **Fecha:** [Fecha actual]  
-**Version:** 3.1  
-**Tipo:** Especificacion Tecnica con Modulo Tareos
+**Version:** 3.3  
+**Tipo:** Especificacion Tecnica con Modulo Tareos, Informacion Bancaria y Tipos de Empleado
 
 _Documento Tecnico Confidencial_  
 _Especificacion para implementacion de base de datos PostgreSQL_
@@ -22,7 +22,7 @@ _Especificacion para implementacion de base de datos PostgreSQL_
 - [Relaciones entre Tablas](#relaciones-entre-tablas)
 - [Procesamiento Automatico de Tareos](#procesamiento-automatico-de-tareos)
 - [Consideraciones Tecnicas](#consideraciones-tecnicas)
-- [Guia de Migracion v3.0 -> v3.1](#guia-de-migracion-v30---v31)
+- [Guia de Migracion v3.2 -> v3.3](#guia-de-migracion-v32---v33)
 - [Resumen](#resumen)
 
 ---
@@ -31,26 +31,29 @@ _Especificacion para implementacion de base de datos PostgreSQL_
 
 ### Proposito del Documento
 
-Este documento especifica la estructura completa y actualizada de la base de datos PostgreSQL para el Sistema ERP de Recursos Humanos de **TECNOLOGIAS ECOLOGICAS PRISMA SAC**. Contiene las definiciones tecnicas necesarias para la implementacion correcta del esquema de base de datos con las mejoras aplicadas en la version 3.1, incluyendo el modulo completo de procesamiento automatico de tareos.
+Este documento especifica la estructura completa y actualizada de la base de datos PostgreSQL para el Sistema ERP de Recursos Humanos de **TECNOLOGIAS ECOLOGICAS PRISMA SAC**. Contiene las definiciones tecnicas necesarias para la implementacion correcta del esquema de base de datos con las mejoras aplicadas en la version 3.3, incluyendo el modulo completo de procesamiento automatico de tareos, la tabla de informacion bancaria, y la clasificacion de empleados por tipo.
 
 ### Alcance
 
 La especificacion incluye:
 
-- Definicion de 11 tablas principales del sistema
+- Definicion de 13 tablas principales del sistema
 - Especificacion de tipos de datos y restricciones actualizadas
 - Indices requeridos para optimizacion
 - Claves primarias y foraneas
 - Relaciones entre entidades
 - Modulo completo de procesamiento de tareos
+- Tabla de informacion bancaria para datos de nomina
+- Tabla de tipos de empleado para clasificacion operativa
 - Integracion con Google Drive para archivos XLSX
 
-### Cambios en Version 3.1
+### Cambios en Version 3.3
 
-- **Campos adicionales informacion_laboral:** cargo_politica_salarial y fecha_ceses
-- **Actualizacion tipos de datos documentacion:** Correccion de tipos VARCHAR para flexibilidad
-- **Campo adicional tareo_empleados:** dias_descanso_laboral agregado
-- **Indices especializados:** Optimizacion para consultas de ceses y tareos
+- **Nueva tabla tipos_empleado:** Tabla catalogo para clasificacion de empleados
+- **Campo agregado en informacion_laboral:** tipo_empleado_id para relacion con tipos
+- **Indices especializados:** Optimizacion para consultas por tipo de empleado
+- **Relacion N:1:** Informacion laboral con tipo de empleado
+- **Datos predefinidos:** OPERATIVO (id=1), ADMINISTRATIVO (id=2), CESADO (id=3)
 
 ### Tecnologia Base
 
@@ -63,23 +66,48 @@ La especificacion incluye:
 
 ## Especificacion de Tablas
 
+### Tabla: tipos_empleado
+
+**Proposito:** Catalogo de tipos de empleado para clasificacion operativa y administrativa.
+
+| Campo       | Tipo         | Restricciones           | Descripcion                    |
+| ----------- | ------------ | ----------------------- | ------------------------------ |
+| id          | SERIAL       | PRIMARY KEY             | Identificador unico            |
+| nombre      | VARCHAR(50)  | UNIQUE, NOT NULL        | Nombre del tipo de empleado    |
+| descripcion | VARCHAR(200) | NULL                    | Descripcion del tipo           |
+| activo      | BOOLEAN      | NOT NULL, DEFAULT TRUE  | Estado del tipo                |
+| created_at  | TIMESTAMP    | NOT NULL, DEFAULT NOW() | Fecha de creacion del registro |
+| updated_at  | TIMESTAMP    | NOT NULL, DEFAULT NOW() | Ultima actualizacion           |
+
+**Tipos Predefinidos:**
+
+| ID  | Nombre         | Descripcion                          |
+| --- | -------------- | ------------------------------------ |
+| 1   | OPERATIVO      | Personal operativo de campo          |
+| 2   | ADMINISTRATIVO | Personal administrativo de oficina   |
+| 3   | CESADO         | Personal que ha cesado sus funciones |
+
+**Indices:**
+
+- `UNIQUE INDEX idx_tipos_empleado_nombre ON tipos_empleado(nombre)`
+
 ### Tabla: empleados
 
 **Proposito:** Almacena informacion personal basica e inmutable del empleado.
 
-| Campo            | Tipo         | Restricciones                      | Descripcion                     |
-| ---------------- | ------------ | ---------------------------------- | ------------------------------- |
-| id               | SERIAL       | PRIMARY KEY                        | Identificador unico interno     |
-| dni              | VARCHAR(8)   | UNIQUE, NOT NULL                   | Documento Nacional de Identidad |
-| apellido_paterno | VARCHAR(50)  | NOT NULL                           | Apellido paterno                |
-| apellido_materno | VARCHAR(50)  | NOT NULL                           | Apellido materno                |
-| nombres          | VARCHAR(100) | NOT NULL                           | Nombres completos               |
-| fecha_nacimiento | DATE         | NOT NULL                           | Fecha de nacimiento             |
-| sexo             | CHAR(1)      | NULL, CHECK(sexo IN ('M','F'))     | Sexo del empleado               |
-| nacionalidad     | VARCHAR(30)  | NULL, DEFAULT 'PERUANA'            | Nacionalidad                    |
-| estado_civil     | VARCHAR(20)  | NULL                               | Estado civil actual             |
-| created_at       | TIMESTAMP    | NOT NULL, DEFAULT NOW()            | Fecha de creacion del registro  |
-| updated_at       | TIMESTAMP    | NOT NULL, DEFAULT NOW()            | Ultima actualizacion            |
+| Campo            | Tipo         | Restricciones                  | Descripcion                     |
+| ---------------- | ------------ | ------------------------------ | ------------------------------- |
+| id               | SERIAL       | PRIMARY KEY                    | Identificador unico interno     |
+| dni              | VARCHAR(8)   | UNIQUE, NOT NULL               | Documento Nacional de Identidad |
+| apellido_paterno | VARCHAR(50)  | NOT NULL                       | Apellido paterno                |
+| apellido_materno | VARCHAR(50)  | NOT NULL                       | Apellido materno                |
+| nombres          | VARCHAR(100) | NOT NULL                       | Nombres completos               |
+| fecha_nacimiento | DATE         | NOT NULL                       | Fecha de nacimiento             |
+| sexo             | CHAR(1)      | NULL, CHECK(sexo IN ('M','F')) | Sexo del empleado               |
+| nacionalidad     | VARCHAR(30)  | NULL, DEFAULT 'PERUANA'        | Nacionalidad                    |
+| estado_civil     | VARCHAR(20)  | NULL                           | Estado civil actual             |
+| created_at       | TIMESTAMP    | NOT NULL, DEFAULT NOW()        | Fecha de creacion del registro  |
+| updated_at       | TIMESTAMP    | NOT NULL, DEFAULT NOW()        | Ultima actualizacion            |
 
 **Indices:**
 
@@ -89,12 +117,13 @@ La especificacion incluye:
 
 ### Tabla: informacion_laboral
 
-**Proposito:** Contiene datos del empleo actual y ubicacion laboral.
+**Proposito:** Contiene datos del empleo actual, ubicacion laboral y clasificacion por tipo.
 
 | Campo                   | Tipo         | Restricciones              | Descripcion                             |
 | ----------------------- | ------------ | -------------------------- | --------------------------------------- |
 | id                      | SERIAL       | PRIMARY KEY                | Identificador unico                     |
 | empleado_id             | INTEGER      | FOREIGN KEY, NOT NULL      | Referencia a empleados(id)              |
+| tipo_empleado_id        | INTEGER      | FOREIGN KEY, NOT NULL      | Referencia a tipos_empleado(id)         |
 | cargo_ocupacion         | VARCHAR(100) | NOT NULL                   | Cargo o ocupacion actual                |
 | area                    | VARCHAR(50)  | NOT NULL                   | Area de trabajo                         |
 | ubicacion               | VARCHAR(100) | NOT NULL                   | Ubicacion fisica de trabajo             |
@@ -114,6 +143,8 @@ La especificacion incluye:
 - `INDEX idx_info_laboral_estado ON informacion_laboral(estado)`
 - `INDEX idx_empleados_activos ON informacion_laboral(empleado_id, area) WHERE estado IN ('ACTIVO', 'PLANILLA')`
 - `INDEX idx_info_laboral_ceses ON informacion_laboral(fecha_ceses)`
+- `INDEX idx_info_laboral_tipo ON informacion_laboral(tipo_empleado_id)`
+- `INDEX idx_info_laboral_tipo_estado ON informacion_laboral(tipo_empleado_id, estado)`
 
 ### Tabla: contratos
 
@@ -171,6 +202,7 @@ La especificacion incluye:
 | updated_at                    | TIMESTAMP    | NOT NULL, DEFAULT NOW() | Ultima actualizacion                                      |
 
 **Notas de Implementacion:**
+
 - Los campos VARCHAR(100) permiten flexibilidad para almacenar diferentes tipos de valores: fechas formateadas, indicadores ('X', 'SI', 'NO'), o texto descriptivo
 - Los campos de fechas de emision de antecedentes son DATE para precision
 - fecha_vencimiento_brevete es DATE para facilitar alertas de vencimiento
@@ -265,19 +297,19 @@ La especificacion incluye:
 
 **Proposito:** Registro de hijos por empleado segun rangos de edad para beneficios.
 
-| Campo               | Tipo      | Restricciones                                                               | Descripcion                |
-| ------------------- | --------- | --------------------------------------------------------------------------- | -------------------------- |
-| id                  | SERIAL    | PRIMARY KEY                                                                 | Identificador unico        |
-| empleado_id         | INTEGER   | FOREIGN KEY, NOT NULL                                                       | Referencia a empleados(id) |
-| rango_0_3           | INTEGER   | NOT NULL, DEFAULT 0                                                         | Hijos entre 0-3 anos       |
-| rango_3_6           | INTEGER   | NOT NULL, DEFAULT 0                                                         | Hijos entre 3-6 anos       |
-| rango_6_9           | INTEGER   | NOT NULL, DEFAULT 0                                                         | Hijos entre 6-9 anos       |
-| rango_9_12          | INTEGER   | NOT NULL, DEFAULT 0                                                         | Hijos entre 9-12 anos      |
-| total_hijos         | INTEGER   | NOT NULL, DEFAULT 0                                                         | Total calculado            |
-| fecha_actualizacion | DATE      | NOT NULL, DEFAULT CURRENT_DATE                                              | Fecha actualizacion        |
-| observaciones       | TEXT      | NULL                                                                        | Observaciones cambios      |
-| created_at          | TIMESTAMP | NOT NULL, DEFAULT NOW()                                                     | Fecha de creacion          |
-| updated_at          | TIMESTAMP | NOT NULL, DEFAULT NOW()                                                     | Ultima actualizacion       |
+| Campo               | Tipo      | Restricciones                  | Descripcion                |
+| ------------------- | --------- | ------------------------------ | -------------------------- |
+| id                  | SERIAL    | PRIMARY KEY                    | Identificador unico        |
+| empleado_id         | INTEGER   | FOREIGN KEY, NOT NULL          | Referencia a empleados(id) |
+| rango_0_3           | INTEGER   | NOT NULL, DEFAULT 0            | Hijos entre 0-3 anos       |
+| rango_3_6           | INTEGER   | NOT NULL, DEFAULT 0            | Hijos entre 3-6 anos       |
+| rango_6_9           | INTEGER   | NOT NULL, DEFAULT 0            | Hijos entre 6-9 anos       |
+| rango_9_12          | INTEGER   | NOT NULL, DEFAULT 0            | Hijos entre 9-12 anos      |
+| total_hijos         | INTEGER   | NOT NULL, DEFAULT 0            | Total calculado            |
+| fecha_actualizacion | DATE      | NOT NULL, DEFAULT CURRENT_DATE | Fecha actualizacion        |
+| observaciones       | TEXT      | NULL                           | Observaciones cambios      |
+| created_at          | TIMESTAMP | NOT NULL, DEFAULT NOW()        | Fecha de creacion          |
+| updated_at          | TIMESTAMP | NOT NULL, DEFAULT NOW()        | Ultima actualizacion       |
 
 **Restricciones:**
 
@@ -287,6 +319,43 @@ La especificacion incluye:
 
 - `UNIQUE INDEX idx_hijos_empleado ON informacion_hijos(empleado_id)`
 - `INDEX idx_hijos_total ON informacion_hijos(total_hijos) WHERE total_hijos > 0`
+
+### Tabla: informacion_bancaria
+
+**Proposito:** Datos bancarios del empleado para procesamiento de nomina y pagos.
+
+| Campo              | Tipo          | Restricciones              | Descripcion                           |
+| ------------------ | ------------- | -------------------------- | ------------------------------------- |
+| id                 | SERIAL        | PRIMARY KEY                | Identificador unico                   |
+| empleado_id        | INTEGER       | FOREIGN KEY, NOT NULL      | Referencia a empleados(id)            |
+| banco              | VARCHAR(50)   | NOT NULL                   | Nombre del banco                      |
+| numero_cuenta      | VARCHAR(30)   | NOT NULL                   | Numero de cuenta bancaria             |
+| cci                | VARCHAR(20)   | NOT NULL                   | Codigo cuenta interbancario           |
+| descuento_judicial | DECIMAL(10,2) | NULL                       | Monto de descuento judicial mensual   |
+| estado             | VARCHAR(20)   | NOT NULL, DEFAULT 'ACTIVO' | Estado de la cuenta (ACTIVO/INACTIVO) |
+| created_at         | TIMESTAMP     | NOT NULL, DEFAULT NOW()    | Fecha de creacion                     |
+| updated_at         | TIMESTAMP     | NOT NULL, DEFAULT NOW()    | Ultima actualizacion                  |
+
+**Caracteristicas:**
+
+- Relacion 1:1 con empleados (una cuenta activa por empleado)
+- numero_cuenta almacenado como VARCHAR para preservar ceros a la izquierda
+- cci almacena el codigo interbancario de 20 digitos
+- descuento_judicial puede ser NULL si no aplica
+- estado permite manejar cuentas antiguas sin eliminarlas
+
+**Indices:**
+
+- `UNIQUE INDEX idx_info_bancaria_empleado ON informacion_bancaria(empleado_id)`
+- `INDEX idx_info_bancaria_banco ON informacion_bancaria(banco)`
+- `INDEX idx_info_bancaria_estado ON informacion_bancaria(estado)`
+
+**Casos de Uso:**
+
+- Generacion de archivos de nomina para transferencias bancarias
+- Control de descuentos judiciales automaticos
+- Validacion de datos bancarios antes de pagos
+- Historial de cambios de cuentas bancarias
 
 ### Tabla: tareo_configuracion
 
@@ -388,6 +457,8 @@ La especificacion incluye:
 ### Diagrama de Relaciones Actualizado
 
 ```
+
+tipos_empleado (1) ----> (N) informacion_laboral
 empleados (1) ----> (1) informacion_laboral
 empleados (1) ----> (N) contratos
 empleados (1) ----> (1) documentacion
@@ -395,23 +466,37 @@ empleados (1) ----> (1) contacto
 empleados (1) ----> (1) fondos_pension
 empleados (1) ----> (N) salarios
 empleados (1) ----> (1) informacion_hijos
+empleados (1) ----> (1) informacion_bancaria
 empleados (1) ----> (N) tareo_empleados
 tareos (1) ----> (N) tareo_empleados
+
 ```
 
 ### Definicion de Claves Foraneas
 
-| Tabla               | Campo       | Referencia                       |
-| ------------------- | ----------- | -------------------------------- |
-| informacion_laboral | empleado_id | empleados(id) ON DELETE CASCADE  |
-| contratos           | empleado_id | empleados(id) ON DELETE CASCADE  |
-| documentacion       | empleado_id | empleados(id) ON DELETE CASCADE  |
-| contacto            | empleado_id | empleados(id) ON DELETE CASCADE  |
-| fondos_pension      | empleado_id | empleados(id) ON DELETE CASCADE  |
-| salarios            | empleado_id | empleados(id) ON DELETE CASCADE  |
-| informacion_hijos   | empleado_id | empleados(id) ON DELETE CASCADE  |
-| tareo_empleados     | tareo_id    | tareos(id) ON DELETE CASCADE     |
-| tareo_empleados     | empleado_id | empleados(id) ON DELETE SET NULL |
+| Tabla                | Campo            | Referencia                       |
+| -------------------- | ---------------- | -------------------------------- |
+| informacion_laboral  | empleado_id      | empleados(id) ON DELETE CASCADE  |
+| informacion_laboral  | tipo_empleado_id | tipos_empleado(id)               |
+| contratos            | empleado_id      | empleados(id) ON DELETE CASCADE  |
+| documentacion        | empleado_id      | empleados(id) ON DELETE CASCADE  |
+| contacto             | empleado_id      | empleados(id) ON DELETE CASCADE  |
+| fondos_pension       | empleado_id      | empleados(id) ON DELETE CASCADE  |
+| salarios             | empleado_id      | empleados(id) ON DELETE CASCADE  |
+| informacion_hijos    | empleado_id      | empleados(id) ON DELETE CASCADE  |
+| informacion_bancaria | empleado_id      | empleados(id) ON DELETE CASCADE  |
+| tareo_empleados      | tareo_id         | tareos(id) ON DELETE CASCADE     |
+| tareo_empleados      | empleado_id      | empleados(id) ON DELETE SET NULL |
+
+### Relaciones Tipos de Empleado
+
+**Clasificacion operativa:**
+
+- tipos_empleado.id: Catalogo predefinido con 3 tipos
+- informacion_laboral.tipo_empleado_id: Relacion obligatoria N:1
+- No permite DELETE CASCADE: Los tipos son datos de catalogo
+- Facilita consultas por tipo: Operativos vs Administrativos vs Cesados
+- Indices optimizados: Consultas rapidas por tipo y estado
 
 ### Relaciones Modulo Tareos
 
@@ -421,6 +506,15 @@ tareos (1) ----> (N) tareo_empleados
 - tareo_empleados.empleado_id: Set NULL - si se elimina empleado, mantiene registro tareo
 - Busqueda bidireccional: Empleado puede tener multiples registros tareo
 - Periodo unico: Un tareo por ubicacion/turno/mes
+
+### Relaciones Informacion Bancaria
+
+**Integridad de datos:**
+
+- informacion_bancaria.empleado_id: Cascade delete - si se elimina empleado, se elimina info bancaria
+- Relacion 1:1: Un empleado tiene una cuenta bancaria activa
+- Estado de cuenta: Permite desactivar sin eliminar
+- Auditoria completa: Timestamps de creacion y modificacion
 
 ## Procesamiento Automatico de Tareos
 
@@ -447,19 +541,19 @@ tareos (1) ----> (N) tareo_empleados
 
 ### Deteccion Automatica de Columnas
 
-| Campo                | Variaciones Detectadas                        |
-| -------------------- | --------------------------------------------- |
-| DNI                  | dni, documento, doc, cedula, numero documento |
-| Nombres              | nombres, trabajador, empleado, personal       |
-| Zona                 | zona, area, sector, ubicacion, ruta           |
-| Placa                | placa, placas, vehiculo, numero placa         |
-| CUT                  | cut, codigo, codigo trabajador                |
-| Tipo Unidad          | tipo unidad, tipo, categoria, clase unidad    |
-| Dias Trabajados      | dias trabajados, trabajados, dt               |
-| Faltas               | faltas, inasistencias, df                     |
-| Permisos             | permisos, permiso, dp                         |
-| Descanso Laboral     | descanso laboral, descanso, dl                |
-| Vacaciones           | vacaciones, vacac, dv                         |
+| Campo            | Variaciones Detectadas                        |
+| ---------------- | --------------------------------------------- |
+| DNI              | dni, documento, doc, cedula, numero documento |
+| Nombres          | nombres, trabajador, empleado, personal       |
+| Zona             | zona, area, sector, ubicacion, ruta           |
+| Placa            | placa, placas, vehiculo, numero placa         |
+| CUT              | cut, codigo, codigo trabajador                |
+| Tipo Unidad      | tipo unidad, tipo, categoria, clase unidad    |
+| Dias Trabajados  | dias trabajados, trabajados, dt               |
+| Faltas           | faltas, inasistencias, df                     |
+| Permisos         | permisos, permiso, dp                         |
+| Descanso Laboral | descanso laboral, descanso, dl                |
+| Vacaciones       | vacaciones, vacac, dv                         |
 
 ## Consideraciones Tecnicas
 
@@ -500,59 +594,79 @@ tareos (1) ----> (N) tareo_empleados
 - Indices Parciales: WHERE clauses para filtros comunes (estado = 'ACTIVO')
 - Campos Calculados: total_hijos como campo calculado para performance
 - Indices Tareos: Optimizacion para consultas por periodo y ubicacion
+- Indices Bancarios: Optimizacion para consultas de nomina
+- Indices por Tipo: Optimizacion para consultas por tipo de empleado
 - Particionamiento: Considerar particionamiento por mes_anio para tareos grandes
 
-## Guia de Migracion v3.0 -> v3.1
+## Guia de Migracion v3.2 -> v3.3
 
 ### Cambios Estructurales
 
-| Cambio                          | Tipo                | Impacto | Accion                               |
-| ------------------------------- | ------------------- | ------- | ------------------------------------ |
-| cargo_politica_salarial         | CAMPO NUEVO         | Bajo    | Agregar columna a informacion_laboral|
-| fecha_ceses                     | CAMPO NUEVO         | Bajo    | Agregar columna a informacion_laboral|
-| idx_info_laboral_ceses          | INDICE NUEVO        | Bajo    | Crear indice                         |
-| documentacion tipos de datos    | MODIFICACION TIPOS  | Medio   | Actualizar tipos a VARCHAR(100)      |
-| dias_descanso_laboral           | CAMPO NUEVO         | Bajo    | Agregar columna a tareo_empleados    |
+| Cambio                       | Tipo         | Impacto | Accion                            |
+| ---------------------------- | ------------ | ------- | --------------------------------- |
+| tipos_empleado               | TABLA NUEVA  | Alto    | Crear tabla catalogo              |
+| tipo_empleado_id             | CAMPO NUEVO  | Alto    | Agregar FK en informacion_laboral |
+| idx_tipos_empleado_nombre    | INDICE NUEVO | Bajo    | Crear indice unico                |
+| idx_info_laboral_tipo        | INDICE NUEVO | Bajo    | Crear indice                      |
+| idx_info_laboral_tipo_estado | INDICE NUEVO | Bajo    | Crear indice compuesto            |
+| relacion laboral-tipo        | RELACION N:1 | Medio   | Agregar FK sin CASCADE            |
 
 ### Script de Migracion
 
-Para migrar de v3.0 a v3.1, ejecutar las siguientes acciones:
+Para migrar de v3.2 a v3.3, ejecutar las siguientes acciones:
 
-1. Agregar campos nuevos a informacion_laboral
-2. Crear indice para fecha_ceses
-3. Actualizar tipos de datos en documentacion
-4. Agregar campo dias_descanso_laboral a tareo_empleados
-5. Verificar integridad referencial
+1. Crear tabla tipos_empleado con datos predefinidos
+2. Agregar campo tipo_empleado_id en informacion_laboral
+3. Insertar tipos predefinidos (OPERATIVO, ADMINISTRATIVO, CESADO)
+4. Actualizar registros existentes con tipo apropiado
+5. Agregar relacion FK a tipos_empleado
+6. Crear indices para tipo y tipo-estado
+7. Verificar integridad referencial
+
+### Comandos de Migracion
+
+```bash
+cd backend
+yarn db:generate
+yarn db:migrate
+yarn db:seed
+```
 
 ### Validaciones Post-Migracion
 
-- Verificar existencia de 11 tablas totales
-- Confirmar nuevos campos en informacion_laboral
-- Validar tipos de datos en documentacion
-- Verificar campo dias_descanso_laboral en tareo_empleados
+- Verificar existencia de 13 tablas totales
+- Confirmar tabla tipos_empleado creada con 3 registros
+- Validar campo tipo_empleado_id en informacion_laboral
+- Verificar indices en tabla tipos_empleado
+- Verificar relacion N:1 con tipos_empleado
 - Probar endpoints API actualizados
-- Confirmar datos de prueba
+- Confirmar datos de prueba con tipos asignados
+- Validar consultas por tipo de empleado
 
 ## Resumen
 
-### Especificacion Completa v3.1
+### Especificacion Completa v3.3
 
-Este documento proporciona la especificacion tecnica actualizada para implementar la base de datos del Sistema ERP de Recursos Humanos con el modulo de procesamiento automatico de tareos, incluyendo:
+Este documento proporciona la especificacion tecnica actualizada para implementar la base de datos del Sistema ERP de Recursos Humanos con el modulo de procesamiento automatico de tareos, gestion de informacion bancaria, y clasificacion por tipo de empleado, incluyendo:
 
-- 11 tablas principales con definiciones actualizadas
-- 68+ campos especializados para gestion de RRHH y tareos
-- 27+ indices optimizados para performance
-- 9 relaciones de integridad referencial
+- 13 tablas principales con definiciones actualizadas
+- 75+ campos especializados para gestion de RRHH, tareos, datos bancarios y clasificacion
+- 35+ indices optimizados para performance
+- 11 relaciones de integridad referencial
 - Procesamiento automatico de archivos XLSX desde Google Drive
 - Deteccion inteligente de estructura de tareos
 - Mapeo automatico de columnas de empleados
 - Validacion completa de datos laborales
+- Gestion de informacion bancaria para nomina
+- Clasificacion de empleados por tipo operativo
 
-### Cumplimiento de Requerimientos v3.1
+### Cumplimiento de Requerimientos v3.3
 
-La especificacion v3.1 cumple con todos los requerimientos del sistema ERP:
+La especificacion v3.3 cumple con todos los requerimientos del sistema ERP:
 
 - Gestion completa de recursos humanos con campos adicionales
+- Clasificacion de empleados por tipo (OPERATIVO, ADMINISTRATIVO, CESADO)
+- Consultas optimizadas por tipo de empleado
 - Procesamiento automatico de tareos desde Google Drive
 - Conversion automatica XLSX a datos estructurados
 - Deteccion inteligente de columnas y empleados
@@ -563,21 +677,28 @@ La especificacion v3.1 cumple con todos los requerimientos del sistema ERP:
 - Integridad de datos garantizada
 - APIs REST optimizadas para consultas
 - Flexibilidad en tipos de datos para documentacion
+- Gestion de datos bancarios para procesamiento de nomina
+- Control de descuentos judiciales
+- Soporte para multiples bancos y cuentas
+- Separacion clara entre personal operativo y administrativo
 
-### Modulo Tareos - Funcionalidades
+### Modulo Tipos de Empleado - Funcionalidades
 
-- Configuracion flexible: Multiples carpetas Google Drive
-- Procesamiento masivo: Archivos XLSX automatico
-- Parseo inteligente: Ubicacion/turno desde nombre archivo
-- Mapeo automatico: 20+ tipos de columnas detectadas
-- Validacion robusta: DNI, placas, tipos unidad, dias laborales
-- Manejo errores: Logging detallado y recuperacion
-- Integracion empleados: Vinculacion automatica por DNI
-- Auditoria completa: Estados, fechas, errores por archivo
+- Catalogo predefinido de tipos
+- Relacion N:1 con informacion laboral
+- Facilita reportes por tipo de personal
+- Optimizacion de consultas con indices
+- Soporte para futuras expansiones
+- Clasificacion clara: Operativo vs Administrativo vs Cesado
+- Integridad referencial sin CASCADE
+- Auditoria de cambios
+- Estado activo/inactivo para tipos
 
 ---
 
-**Documento tecnico v3.1 listo para implementacion**  
+**Documento tecnico v3.3 listo para implementacion**  
 _Base de datos optimizada para PostgreSQL 15.x con Prisma ORM_  
 _Incluye modulo completo de procesamiento automatico de tareos_  
-_Version 3.1 - Actualizada con campos adicionales y tipos de datos corregidos_
+_Incluye tabla de informacion bancaria para gestion de nomina_  
+_Incluye tabla de tipos de empleado para clasificacion operativa_  
+_Version 3.3 - Actualizada con clasificacion de tipos de empleado_

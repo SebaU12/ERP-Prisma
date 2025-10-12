@@ -74,10 +74,10 @@ export interface EmpleadoCompleto {
   documentacion?: {
     f16_ficha_registral: boolean;
     decl_jurada_domicilio: boolean;
-    copia_dni: Date | null; // Fecha en BD
-    copia_brevete: string | null; // Texto en BD
+    copia_dni: Date | null;
+    copia_brevete: string | null;
     fecha_vencimiento_brevete: Date | null;
-    carnet_sanidad: Date | null; // Fecha en BD
+    carnet_sanidad: Date | null;
     ante_policiales_fecha_emision: Date | null;
     ante_penales_fecha_emision: Date | null;
     ante_judiciales_fecha_emision: Date | null;
@@ -105,6 +105,13 @@ export interface EmpleadoCompleto {
     total_hijos: number;
     fecha_actualizacion: Date;
     observaciones: string | null;
+  };
+  informacion_bancaria?: {
+    banco: string;
+    numero_cuenta: string;
+    cci: string;
+    descuento_judicial: number | null;
+    estado: string;
   };
 }
 

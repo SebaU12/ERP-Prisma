@@ -7,6 +7,18 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model TipoEmpleado {
+  id                    Int                  @id @default(autoincrement())
+  nombre                String               @unique @db.VarChar(50)
+  descripcion           String?              @db.VarChar(200)
+  activo                Boolean              @default(true)
+  created_at            DateTime             @default(now())
+  updated_at            DateTime             @updatedAt
+  informacion_laboral   InformacionLaboral[]
+
+  @@map("tipos_empleado")
+}
+
 model Empleado {
   id                  Int                  @id @default(autoincrement())
   dni                 String               @unique @db.VarChar(8)
@@ -26,6 +38,7 @@ model Empleado {
   fondos_pension      FondosPension?
   salarios            Salario[]
   informacion_hijos   InformacionHijos?
+  informacion_bancaria InformacionBancaria?
   tareo_empleados     TareoEmpleado[]
 
   @@index([apellido_paterno, apellido_materno], map: "idx_empleados_apellidos")
@@ -34,25 +47,29 @@ model Empleado {
 }
 
 model InformacionLaboral {
-  id                      Int      @id @default(autoincrement())
-  empleado_id             Int      @unique
-  cargo_ocupacion         String   @db.VarChar(100)
-  area                    String   @db.VarChar(50)
-  ubicacion               String   @db.VarChar(100)
-  turno                   String?  @db.VarChar(50)
-  fecha_ingreso           DateTime @db.Date
-  fecha_ingreso_planilla  DateTime? @db.Date
-  estado                  String   @default("ACTIVO") @db.VarChar(20)
-  cargo_politica_salarial String?  @db.VarChar(200)
-  fecha_ceses             DateTime? @db.Date
-  created_at              DateTime @default(now())
-  updated_at              DateTime @updatedAt
-  empleado                Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+  id                      Int           @id @default(autoincrement())
+  empleado_id             Int           @unique
+  tipo_empleado_id        Int
+  cargo_ocupacion         String        @db.VarChar(100)
+  area                    String        @db.VarChar(50)
+  ubicacion               String        @db.VarChar(100)
+  turno                   String?       @db.VarChar(50)
+  fecha_ingreso           DateTime      @db.Date
+  fecha_ingreso_planilla  DateTime?     @db.Date
+  estado                  String        @default("ACTIVO") @db.VarChar(20)
+  cargo_politica_salarial String?       @db.VarChar(200)
+  fecha_ceses             DateTime?     @db.Date
+  created_at              DateTime      @default(now())
+  updated_at              DateTime      @updatedAt
+  empleado                Empleado      @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+  tipo_empleado           TipoEmpleado  @relation(fields: [tipo_empleado_id], references: [id])
 
   @@index([area], map: "idx_info_laboral_area")
   @@index([estado], map: "idx_info_laboral_estado")
   @@index([empleado_id, area], map: "idx_empleados_activos")
   @@index([fecha_ceses], map: "idx_info_laboral_ceses")
+  @@index([tipo_empleado_id], map: "idx_info_laboral_tipo")
+  @@index([tipo_empleado_id, estado], map: "idx_info_laboral_tipo_estado")
   @@map("informacion_laboral")
 }
 
@@ -187,6 +204,23 @@ model InformacionHijos {
 
   @@index([total_hijos], map: "idx_hijos_total")
   @@map("informacion_hijos")
+}
+
+model InformacionBancaria {
+  id                 Int      @id @default(autoincrement())
+  empleado_id        Int      @unique
+  banco              String   @db.VarChar(50)
+  numero_cuenta      String   @db.VarChar(30)
+  cci                String   @db.VarChar(20)
+  descuento_judicial Decimal? @db.Decimal(10, 2)
+  estado             String   @default("ACTIVO") @db.VarChar(20)
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+  empleado           Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+
+  @@index([banco], map: "idx_info_bancaria_banco")
+  @@index([estado], map: "idx_info_bancaria_estado")
+  @@map("informacion_bancaria")
 }
 
 model TareoConfiguracion {
