@@ -14,9 +14,9 @@ model Empleado {
   apellido_materno    String               @db.VarChar(50)
   nombres             String               @db.VarChar(100)
   fecha_nacimiento    DateTime             @db.Date
-  sexo                String               @db.Char(1)
-  nacionalidad        String               @default("PERUANA") @db.VarChar(30)
-  estado_civil        String               @db.VarChar(20)
+  sexo                String?              @db.Char(1)
+  nacionalidad        String?              @db.VarChar(30)
+  estado_civil        String?              @db.VarChar(20)
   created_at          DateTime             @default(now())
   updated_at          DateTime             @updatedAt
   informacion_laboral InformacionLaboral?
@@ -34,22 +34,25 @@ model Empleado {
 }
 
 model InformacionLaboral {
-  id                     Int      @id @default(autoincrement())
-  empleado_id            Int      @unique
-  cargo_ocupacion        String   @db.VarChar(100)
-  area                   String   @db.VarChar(50)
-  ubicacion              String   @db.VarChar(100)
-  turno                  String?  @db.VarChar(50)
-  fecha_ingreso          DateTime @db.Date
-  fecha_ingreso_planilla DateTime @db.Date
-  estado                 String   @default("ACTIVO") @db.VarChar(20)
-  created_at             DateTime @default(now())
-  updated_at             DateTime @updatedAt
-  empleado               Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+  id                      Int      @id @default(autoincrement())
+  empleado_id             Int      @unique
+  cargo_ocupacion         String   @db.VarChar(100)
+  area                    String   @db.VarChar(50)
+  ubicacion               String   @db.VarChar(100)
+  turno                   String?  @db.VarChar(50)
+  fecha_ingreso           DateTime @db.Date
+  fecha_ingreso_planilla  DateTime? @db.Date
+  estado                  String   @default("ACTIVO") @db.VarChar(20)
+  cargo_politica_salarial String?  @db.VarChar(200)
+  fecha_ceses             DateTime? @db.Date
+  created_at              DateTime @default(now())
+  updated_at              DateTime @updatedAt
+  empleado                Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
 
   @@index([area], map: "idx_info_laboral_area")
   @@index([estado], map: "idx_info_laboral_estado")
   @@index([empleado_id, area], map: "idx_empleados_activos")
+  @@index([fecha_ceses], map: "idx_info_laboral_ceses")
   @@map("informacion_laboral")
 }
 
@@ -77,25 +80,25 @@ model Contrato {
 }
 
 model Documentacion {
-  id                            Int       @id @default(autoincrement())
-  empleado_id                   Int       @unique
-  f16_ficha_registral           Boolean   @default(false)
-  decl_jurada_domicilio         Boolean   @default(false)
-  copia_dni                     DateTime? @db.Date
-  copia_brevete                 String?   @db.VarChar(50)
+  id                            Int      @id @default(autoincrement())
+  empleado_id                   Int      @unique
+  f16_ficha_registral           String?  @db.VarChar(100)
+  decl_jurada_domicilio         String?  @db.VarChar(100)
+  copia_dni                     String?  @db.VarChar(100)
+  copia_brevete                 String?  @db.VarChar(100)
   fecha_vencimiento_brevete     DateTime? @db.Date
-  carnet_sanidad                DateTime? @db.Date
+  carnet_sanidad                String?  @db.VarChar(100)
   ante_policiales_fecha_emision DateTime? @db.Date
   ante_penales_fecha_emision    DateTime? @db.Date
   ante_judiciales_fecha_emision DateTime? @db.Date
-  curriculum_vitae              Boolean   @default(false)
-  alta_sunat                    Boolean   @default(false)
-  dni_hijos                     Boolean   @default(false)
-  certificados                  String?   @db.VarChar(100)
-  anexo_ii_contrato             Boolean   @default(false)
-  created_at                    DateTime  @default(now())
-  updated_at                    DateTime  @updatedAt
-  empleado                      Empleado  @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+  curriculum_vitae              String?  @db.VarChar(100)
+  alta_sunat                    String?  @db.VarChar(100)
+  dni_hijos                     String?  @db.VarChar(100)
+  certificados                  String?  @db.VarChar(100)
+  anexo_ii_contrato             String?  @db.VarChar(100)
+  created_at                    DateTime @default(now())
+  updated_at                    DateTime @updatedAt
+  empleado                      Empleado @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
 
   @@index([fecha_vencimiento_brevete], map: "idx_documentacion_brevete_venc")
   @@map("documentacion")
