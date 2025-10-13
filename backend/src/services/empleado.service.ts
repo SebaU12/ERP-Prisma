@@ -1,5 +1,13 @@
 import { PrismaClient } from '@prisma/client';
-import type { EmpleadoCompleto, EmpleadoMatrizPersonal, MatrizPersonalResponse } from '../types/empleado.types';
+import type { 
+  EmpleadoCompleto, 
+  EmpleadoMatrizPersonal, 
+  MatrizPersonalResponse,
+  CambioDetectado,
+  ResultadoActualizacionEmpleado,
+  ResumenActualizacionMasiva
+} from '../types/empleado.types';
+import { EmpleadoActualizacion } from './excelUpdateProcessor.service';
 
 const prisma = new PrismaClient({
   log: process.env.NODE_ENV === 'development' ? ['query', 'info', 'warn', 'error'] : ['error'],
@@ -379,6 +387,566 @@ export class EmpleadoService {
       console.error('Error al obtener tipos de empleado:', error);
       throw new Error(`Error interno del servidor al obtener tipos de empleado: ${error instanceof Error ? error.message : 'Error desconocido'}`);
     }
+  }
+
+  static async actualizarEmpleadosDesdeExcel(
+    empleadosExcel: EmpleadoActualizacion[],
+    tipoMatriz: 'OPERATIVO' | 'ADMINISTRATIVO' | 'CESADO'
+  ): Promise<ResumenActualizacionMasiva> {
+    const tiempoInicio = Date.now();
+    const detalles: ResultadoActualizacionEmpleado[] = [];
+    const erroresGenerales: string[] = [];
+    
+    let exitosos = 0;
+    let conErrores = 0;
+    let sinCambios = 0;
+
+    for (const empleadoExcel of empleadosExcel) {
+      const resultado = await this.actualizarEmpleadoIndividual(empleadoExcel, tipoMatriz);
+      detalles.push(resultado);
+
+      if (resultado.actualizado) {
+        if (resultado.cambios.length > 0) {
+          exitosos++;
+        } else {
+          sinCambios++;
+        }
+      } else {
+        conErrores++;
+      }
+    }
+
+    const tiempoTotal = Date.now() - tiempoInicio;
+
+    return {
+      total_procesados: empleadosExcel.length,
+      exitosos,
+      con_errores: conErrores,
+      sin_cambios: sinCambios,
+      detalles,
+      errores_generales: erroresGenerales,
+      tiempo_procesamiento_ms: tiempoTotal
+    };
+  }
+
+  private static async actualizarEmpleadoIndividual(
+    empleadoExcel: EmpleadoActualizacion,
+    tipoMatriz: 'OPERATIVO' | 'ADMINISTRATIVO' | 'CESADO'
+  ): Promise<ResultadoActualizacionEmpleado> {
+    const cambios: CambioDetectado[] = [];
+    const errores: string[] = [];
+
+    const dniSeguro = empleadoExcel.dni ?? '';
+    const apellidoPaternoSeguro = empleadoExcel.apellido_paterno ?? '';
+    const apellidoMaternoSeguro = empleadoExcel.apellido_materno ?? '';
+    const nombresSeguro = empleadoExcel.nombres ?? '';
+    const nombreCompleto = `${apellidoPaternoSeguro} ${apellidoMaternoSeguro}, ${nombresSeguro}`;
+
+    try {
+      if (!dniSeguro) {
+        return {
+          dni: '',
+          nombre_completo: 'DNI no proporcionado',
+          fila_excel: empleadoExcel.fila_excel,
+          actualizado: false,
+          cambios: [],
+          errores: ['DNI no proporcionado en el archivo']
+        };
+      }
+
+      const empleadoBD = await prisma.empleado.findUnique({
+        where: { dni: dniSeguro },
+        include: {
+          informacion_laboral: true,
+          contacto: true,
+          documentacion: true,
+          contratos: {
+            orderBy: { numero_contrato: 'asc' }
+          },
+          informacion_hijos: true
+        }
+      });
+
+      if (!empleadoBD) {
+        return {
+          dni: dniSeguro,
+          nombre_completo: nombreCompleto,
+          fila_excel: empleadoExcel.fila_excel,
+          actualizado: false,
+          cambios: [],
+          errores: ['Empleado no encontrado en la base de datos']
+        };
+      }
+
+      await this.detectarYAplicarCambiosEmpleado(empleadoBD, empleadoExcel, cambios);
+      await this.detectarYAplicarCambiosInformacionLaboral(empleadoBD, empleadoExcel, cambios);
+      await this.detectarYAplicarCambiosContacto(empleadoBD, empleadoExcel, cambios);
+      await this.detectarYAplicarCambiosDocumentacion(empleadoBD, empleadoExcel, cambios);
+      await this.detectarYAplicarCambiosContratos(empleadoBD, empleadoExcel, cambios);
+      
+      if (tipoMatriz === 'OPERATIVO' || tipoMatriz === 'ADMINISTRATIVO') {
+        await this.detectarYAplicarCambiosHijos(empleadoBD, empleadoExcel, cambios);
+      }
+
+      if (tipoMatriz === 'CESADO') {
+        await this.detectarYAplicarCambiosFechaCeses(empleadoBD, empleadoExcel, cambios);
+      }
+
+      return {
+        dni: dniSeguro,
+        nombre_completo: `${empleadoBD.apellido_paterno} ${empleadoBD.apellido_materno}, ${empleadoBD.nombres}`,
+        fila_excel: empleadoExcel.fila_excel,
+        actualizado: true,
+        cambios,
+        errores
+      };
+
+    } catch (error) {
+      console.error(`Error al actualizar empleado ${dniSeguro}:`, error);
+      
+      return {
+        dni: dniSeguro,
+        nombre_completo: nombreCompleto,
+        fila_excel: empleadoExcel.fila_excel,
+        actualizado: false,
+        cambios: [],
+        errores: [error instanceof Error ? error.message : 'Error desconocido']
+      };
+    }
+  }
+
+  private static async detectarYAplicarCambiosEmpleado(
+    empleadoBD: any,
+    empleadoExcel: EmpleadoActualizacion,
+    cambios: CambioDetectado[]
+  ): Promise<void> {
+    const actualizaciones: any = {};
+
+    const camposBasicos = [
+      'apellido_paterno', 'apellido_materno', 'nombres', 
+      'nacionalidad', 'sexo', 'estado_civil'
+    ];
+
+    camposBasicos.forEach(campo => {
+      const valorExcel = (empleadoExcel as any)[campo];
+      const valorBD = empleadoBD[campo];
+
+      if (valorExcel !== null && valorExcel !== undefined && valorExcel !== valorBD) {
+        cambios.push({
+          campo,
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'empleados'
+        });
+        actualizaciones[campo] = valorExcel;
+      }
+    });
+
+    if (empleadoExcel.fecha_nacimiento) {
+      const fechaExcel = this.parsearFecha(empleadoExcel.fecha_nacimiento);
+      if (fechaExcel) {
+        const fechaBD = empleadoBD.fecha_nacimiento ? new Date(empleadoBD.fecha_nacimiento) : null;
+        if (!fechaBD || fechaExcel.getTime() !== fechaBD.getTime()) {
+          cambios.push({
+            campo: 'fecha_nacimiento',
+            valorAnterior: fechaBD,
+            valorNuevo: fechaExcel,
+            tabla: 'empleados'
+          });
+          actualizaciones.fecha_nacimiento = fechaExcel;
+        }
+      }
+    }
+
+    if (Object.keys(actualizaciones).length > 0) {
+      await prisma.empleado.update({
+        where: { id: empleadoBD.id },
+        data: actualizaciones
+      });
+    }
+  }
+
+  private static async detectarYAplicarCambiosInformacionLaboral(
+    empleadoBD: any,
+    empleadoExcel: EmpleadoActualizacion,
+    cambios: CambioDetectado[]
+  ): Promise<void> {
+    if (!empleadoBD.informacion_laboral) return;
+
+    const actualizaciones: any = {};
+    const infoLaboral = empleadoBD.informacion_laboral;
+
+    const camposLaborales = [
+      'cargo_ocupacion', 'area', 'ubicacion', 'turno', 
+      'estado', 'cargo_politica_salarial'
+    ];
+
+    camposLaborales.forEach(campo => {
+      const valorExcel = (empleadoExcel as any)[campo];
+      const valorBD = (infoLaboral as any)[campo];
+
+      if (valorExcel !== null && valorExcel !== undefined && valorExcel !== valorBD) {
+        cambios.push({
+          campo,
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'informacion_laboral'
+        });
+        actualizaciones[campo] = valorExcel;
+      }
+    });
+
+    if (empleadoExcel.fecha_ingreso) {
+      const fechaExcel = this.parsearFecha(empleadoExcel.fecha_ingreso);
+      if (fechaExcel) {
+        const fechaBD = infoLaboral.fecha_ingreso ? new Date(infoLaboral.fecha_ingreso) : null;
+        if (!fechaBD || fechaExcel.getTime() !== fechaBD.getTime()) {
+          cambios.push({
+            campo: 'fecha_ingreso',
+            valorAnterior: fechaBD,
+            valorNuevo: fechaExcel,
+            tabla: 'informacion_laboral'
+          });
+          actualizaciones.fecha_ingreso = fechaExcel;
+        }
+      }
+    }
+
+    if (empleadoExcel.fecha_ingreso_planilla) {
+      const fechaExcel = this.parsearFechaIngresoFormato(empleadoExcel.fecha_ingreso_planilla);
+      if (fechaExcel) {
+        const fechaBD = infoLaboral.fecha_ingreso_planilla ? new Date(infoLaboral.fecha_ingreso_planilla) : null;
+        if (!fechaBD || fechaExcel.getTime() !== fechaBD.getTime()) {
+          cambios.push({
+            campo: 'fecha_ingreso_planilla',
+            valorAnterior: fechaBD,
+            valorNuevo: fechaExcel,
+            tabla: 'informacion_laboral'
+          });
+          actualizaciones.fecha_ingreso_planilla = fechaExcel;
+        }
+      }
+    }
+
+    if (Object.keys(actualizaciones).length > 0) {
+      await prisma.informacionLaboral.update({
+        where: { id: infoLaboral.id },
+        data: actualizaciones
+      });
+    }
+  }
+
+  private static async detectarYAplicarCambiosContacto(
+    empleadoBD: any,
+    empleadoExcel: EmpleadoActualizacion,
+    cambios: CambioDetectado[]
+  ): Promise<void> {
+    if (!empleadoBD.contacto) return;
+
+    const actualizaciones: any = {};
+    const contacto = empleadoBD.contacto;
+
+    const camposContacto = ['direccion', 'movil'];
+
+    camposContacto.forEach(campo => {
+      const campoExcel = campo === 'movil' ? 'movil' : campo;
+      const valorExcel = (empleadoExcel as any)[campoExcel];
+      const valorBD = campo === 'movil' ? contacto.telefono_movil : (contacto as any)[campo];
+
+      if (valorExcel !== null && valorExcel !== undefined && valorExcel !== valorBD) {
+        const campoActualizar = campo === 'movil' ? 'telefono_movil' : campo;
+        cambios.push({
+          campo: campoActualizar,
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'contacto'
+        });
+        actualizaciones[campoActualizar] = valorExcel;
+      }
+    });
+
+    if (Object.keys(actualizaciones).length > 0) {
+      await prisma.contacto.update({
+        where: { id: contacto.id },
+        data: actualizaciones
+      });
+    }
+  }
+
+  private static async detectarYAplicarCambiosDocumentacion(
+    empleadoBD: any,
+    empleadoExcel: EmpleadoActualizacion,
+    cambios: CambioDetectado[]
+  ): Promise<void> {
+    if (!empleadoBD.documentacion) return;
+
+    const actualizaciones: any = {};
+    const doc = empleadoBD.documentacion;
+
+    const camposDocumentacion = [
+      'f_16_ficha_registral', 'decl_jurada_domicilio', 'copia_dni', 
+      'copia_brevete', 'carnet_sanidad', 'curriculum_vitae', 
+      'alta_sunat', 'dni_hijos', 'certificados', 'anexo_ii_contrato'
+    ];
+
+    camposDocumentacion.forEach(campo => {
+      const campoExcel = campo.replace(/_/g, '_');
+      const valorExcel = (empleadoExcel as any)[campoExcel];
+      const campoBD = campo === 'f_16_ficha_registral' ? 'f16_ficha_registral' : campo;
+      const valorBD = (doc as any)[campoBD];
+
+      if (valorExcel !== null && valorExcel !== undefined && valorExcel !== valorBD) {
+        cambios.push({
+          campo: campoBD,
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'documentacion'
+        });
+        actualizaciones[campoBD] = valorExcel;
+      }
+    });
+
+    if (empleadoExcel.fecha_vencimiento_brevete) {
+      const fechaExcel = this.parsearFechaIngresoFormato(empleadoExcel.fecha_vencimiento_brevete);
+      if (fechaExcel) {
+        const fechaBD = doc.fecha_vencimiento_brevete ? new Date(doc.fecha_vencimiento_brevete) : null;
+        if (!fechaBD || fechaExcel.getTime() !== fechaBD.getTime()) {
+          cambios.push({
+            campo: 'fecha_vencimiento_brevete',
+            valorAnterior: fechaBD,
+            valorNuevo: fechaExcel,
+            tabla: 'documentacion'
+          });
+          actualizaciones.fecha_vencimiento_brevete = fechaExcel;
+        }
+      }
+    }
+
+    const camposFechaEmision = [
+      'ante_policiales_fecha_emision',
+      'ante_penales_fecha_emision',
+      'ante_judiciales_fecha_emision'
+    ];
+
+    camposFechaEmision.forEach(campo => {
+      const valorExcel = (empleadoExcel as any)[campo];
+      if (valorExcel) {
+        const fechaExcel = this.parsearFecha(valorExcel);
+        if (fechaExcel) {
+          const fechaBD = (doc as any)[campo] ? new Date((doc as any)[campo]) : null;
+          if (!fechaBD || fechaExcel.getTime() !== fechaBD.getTime()) {
+            cambios.push({
+              campo,
+              valorAnterior: fechaBD,
+              valorNuevo: fechaExcel,
+              tabla: 'documentacion'
+            });
+            actualizaciones[campo] = fechaExcel;
+          }
+        }
+      }
+    });
+
+    if (Object.keys(actualizaciones).length > 0) {
+      await prisma.documentacion.update({
+        where: { id: doc.id },
+        data: actualizaciones
+      });
+    }
+  }
+
+  private static async detectarYAplicarCambiosContratos(
+    empleadoBD: any,
+    empleadoExcel: EmpleadoActualizacion,
+    cambios: CambioDetectado[]
+  ): Promise<void> {
+    for (let i = 1; i <= 17; i++) {
+      const valorExcel = (empleadoExcel as any)[`contrato_${i}`];
+      
+      if (!valorExcel || valorExcel === '') continue;
+
+      const contratoBD = empleadoBD.contratos.find((c: any) => c.numero_contrato === i);
+
+      if (valorExcel === 'INDETERMINADO') {
+        if (!contratoBD) {
+          const nuevoContrato = await prisma.contrato.create({
+            data: {
+              empleado_id: empleadoBD.id,
+              numero_contrato: i,
+              tipo_contrato: 'INDETERMINADO',
+              fecha_inicio: new Date(),
+              estado: 'VIGENTE'
+            }
+          });
+          cambios.push({
+            campo: `contrato_${i}`,
+            valorAnterior: null,
+            valorNuevo: 'INDETERMINADO',
+            tabla: 'contratos'
+          });
+        } else if (contratoBD.tipo_contrato !== 'INDETERMINADO') {
+          await prisma.contrato.update({
+            where: { id: contratoBD.id },
+            data: { tipo_contrato: 'INDETERMINADO', fecha_vencimiento: null }
+          });
+          cambios.push({
+            campo: `contrato_${i}`,
+            valorAnterior: contratoBD.tipo_contrato,
+            valorNuevo: 'INDETERMINADO',
+            tabla: 'contratos'
+          });
+        }
+      } else {
+        const fechaExcel = this.parsearFechaIngresoFormato(valorExcel);
+        if (fechaExcel) {
+          if (!contratoBD) {
+            await prisma.contrato.create({
+              data: {
+                empleado_id: empleadoBD.id,
+                numero_contrato: i,
+                tipo_contrato: 'PLAZO FIJO',
+                fecha_inicio: fechaExcel,
+                estado: 'VIGENTE'
+              }
+            });
+            cambios.push({
+              campo: `contrato_${i}`,
+              valorAnterior: null,
+              valorNuevo: fechaExcel,
+              tabla: 'contratos'
+            });
+          } else {
+            const fechaBD = contratoBD.fecha_inicio ? new Date(contratoBD.fecha_inicio) : null;
+            if (!fechaBD || fechaExcel.getTime() !== fechaBD.getTime()) {
+              await prisma.contrato.update({
+                where: { id: contratoBD.id },
+                data: { fecha_inicio: fechaExcel, tipo_contrato: 'PLAZO FIJO' }
+              });
+              cambios.push({
+                campo: `contrato_${i}`,
+                valorAnterior: fechaBD,
+                valorNuevo: fechaExcel,
+                tabla: 'contratos'
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private static async detectarYAplicarCambiosHijos(
+    empleadoBD: any,
+    empleadoExcel: EmpleadoActualizacion,
+    cambios: CambioDetectado[]
+  ): Promise<void> {
+    const actualizaciones: any = {};
+    const hijos = empleadoBD.informacion_hijos;
+
+    const rangosHijos = ['0_3', '3_6', '6_9', '9_12'];
+
+    rangosHijos.forEach(rango => {
+      const valorExcel = (empleadoExcel as any)[rango];
+      if (valorExcel !== null && valorExcel !== undefined) {
+        const campoRango = `rango_${rango}`;
+        const valorBD = hijos ? (hijos as any)[campoRango] : 0;
+        
+        if (valorExcel !== valorBD) {
+          cambios.push({
+            campo: campoRango,
+            valorAnterior: valorBD,
+            valorNuevo: valorExcel,
+            tabla: 'informacion_hijos'
+          });
+          actualizaciones[campoRango] = valorExcel;
+        }
+      }
+    });
+
+    if (Object.keys(actualizaciones).length > 0) {
+      const totalHijos = (actualizaciones.rango_0_3 || 0) + 
+                        (actualizaciones.rango_3_6 || 0) + 
+                        (actualizaciones.rango_6_9 || 0) + 
+                        (actualizaciones.rango_9_12 || 0);
+      
+      actualizaciones.total_hijos = totalHijos;
+      actualizaciones.fecha_actualizacion = new Date();
+
+      if (hijos) {
+        await prisma.informacionHijos.update({
+          where: { id: hijos.id },
+          data: actualizaciones
+        });
+      } else {
+        await prisma.informacionHijos.create({
+          data: {
+            empleado_id: empleadoBD.id,
+            ...actualizaciones
+          }
+        });
+      }
+    }
+  }
+
+  private static async detectarYAplicarCambiosFechaCeses(
+    empleadoBD: any,
+    empleadoExcel: EmpleadoActualizacion,
+    cambios: CambioDetectado[]
+  ): Promise<void> {
+    if (!empleadoExcel.fecha_ceses || !empleadoBD.informacion_laboral) return;
+
+    const fechaExcel = this.parsearFechaIngresoFormato(empleadoExcel.fecha_ceses);
+    if (fechaExcel) {
+      const fechaBD = empleadoBD.informacion_laboral.fecha_ceses ? 
+        new Date(empleadoBD.informacion_laboral.fecha_ceses) : null;
+      
+      if (!fechaBD || fechaExcel.getTime() !== fechaBD.getTime()) {
+        await prisma.informacionLaboral.update({
+          where: { id: empleadoBD.informacion_laboral.id },
+          data: { fecha_ceses: fechaExcel }
+        });
+        cambios.push({
+          campo: 'fecha_ceses',
+          valorAnterior: fechaBD,
+          valorNuevo: fechaExcel,
+          tabla: 'informacion_laboral'
+        });
+      }
+    }
+  }
+
+  private static parsearFecha(fechaStr: string | null | undefined): Date | null {
+    if (!fechaStr || typeof fechaStr !== 'string') return null;
+      
+    const partes = fechaStr.split('/');
+    if (partes.length === 3) {
+      const dia = parseInt(partes[0]!, 10); 
+      const mes = parseInt(partes[1]!, 10);
+      const anio = parseInt(partes[2]!, 10);
+        
+      if (!isNaN(dia) && !isNaN(mes) && !isNaN(anio)) {
+        return new Date(anio, mes - 1, dia);
+      }
+    }
+      
+      return null;
+  }
+
+  private static parsearFechaIngresoFormato(fechaStr: string | null | undefined): Date | null {
+    if (!fechaStr || typeof fechaStr !== 'string') return null;
+    
+    const partes = fechaStr.split('/');
+    if (partes.length === 3) {
+      const dia = parseInt(partes[0]!, 10); 
+      const mes = parseInt(partes[1]!, 10);
+      const anio = parseInt(partes[2]!, 10);
+        
+      if (!isNaN(dia) && !isNaN(mes) && !isNaN(anio)) {
+        return new Date(anio, mes - 1, dia);
+      }
+    }
+    
+    return null;
   }
 
   static async disconnect(): Promise<void> {

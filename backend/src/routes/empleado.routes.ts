@@ -1,7 +1,28 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { EmpleadoController } from '../controllers/empleado.controller';
 
 const router = Router();
+
+const storage = multer.memoryStorage();
+const upload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024
+  },
+  fileFilter: (req, file, cb) => {
+    if (
+      file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+      file.mimetype === 'application/vnd.ms-excel' ||
+      file.originalname.endsWith('.xlsx') ||
+      file.originalname.endsWith('.xls')
+    ) {
+      cb(null, true);
+    } else {
+      cb(new Error('Solo se permiten archivos Excel (.xlsx, .xls)'));
+    }
+  }
+});
 
 router.get('/matriz-personal', EmpleadoController.obtenerMatrizPersonal);
 
@@ -20,6 +41,8 @@ router.get('/matriz-personal/operativos/excel', EmpleadoController.descargarMatr
 router.get('/matriz-personal/administrativos/excel', EmpleadoController.descargarMatrizAdministrativosExcel);
 
 router.get('/matriz-personal/cesados/excel', EmpleadoController.descargarMatrizCesadosExcel);
+
+router.put('/matriz-personal/actualizar', upload.single('archivo'), EmpleadoController.actualizarMatrizDesdeExcel);
 
 router.get('/tipos', EmpleadoController.obtenerTiposEmpleado);
 

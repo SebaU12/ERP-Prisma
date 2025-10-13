@@ -1,20 +1,20 @@
 export interface EmpleadoMatrizPersonal {
-  estado: string;
+  estado: string | null;
   nacionalidad: string | null;
   sexo: string | null;
-  dni: string;
-  apellido_paterno: string;
-  apellido_materno: string;
-  nombres: string;
-  cargo_ocupacion: string;
-  fecha_nacimiento: string;
+  dni: string | null;
+  apellido_paterno: string | null;
+  apellido_materno: string | null;
+  nombres: string | null;
+  cargo_ocupacion: string | null;
+  fecha_nacimiento: string | null;
   estado_civil: string | null;
-  area: string;
-  ubicacion: string;
+  area: string | null;
+  ubicacion: string | null;
   turno: string | null;
-  fecha_ingreso: string;
+  fecha_ingreso: string | null;
   fecha_ingreso_planilla: string | null;
-  direccion: string;
+  direccion: string | null;
   movil: string | null;
   f_16_ficha_registral: string | null;
   decl_jurada_domicilio: string | null;
@@ -33,7 +33,7 @@ export interface EmpleadoMatrizPersonal {
   cargo_politica_salarial: string | null;
   tipo_contrato: string | null;
   vencimiento_contrato: string | null;
-  [key: string]: string | number | null;
+  [key: string]: string | number | null | undefined;
   observacion: string | null;
   "0_3"?: number;
   "3_6"?: number;
@@ -119,4 +119,30 @@ export interface MatrizPersonalResponse {
   empleados: EmpleadoMatrizPersonal[];
   maxContratos: number;
   totalEmpleados: number;
+}
+
+export interface CambioDetectado {
+  campo: string;
+  valorAnterior: any;
+  valorNuevo: any;
+  tabla: string;
+}
+
+export interface ResultadoActualizacionEmpleado {
+  dni: string;
+  nombre_completo: string;
+  fila_excel: number;
+  actualizado: boolean;
+  cambios: CambioDetectado[];
+  errores: string[];
+}
+
+export interface ResumenActualizacionMasiva {
+  total_procesados: number;
+  exitosos: number;
+  con_errores: number;
+  sin_cambios: number;
+  detalles: ResultadoActualizacionEmpleado[];
+  errores_generales: string[];
+  tiempo_procesamiento_ms: number;
 }

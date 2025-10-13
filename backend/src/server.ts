@@ -73,7 +73,8 @@ app.use((req, res) => {
         'GET /api/empleados/tipos',
         'GET /api/empleados/activos',
         'GET /api/empleados/por-area?area={nombre_area}',
-        'GET /api/empleados/{id}'
+        'GET /api/empleados/{id}',
+        'PUT  /api/empleados/matriz-personal/actualizar?tipo=OPERATIVO (multipart/form-data)'
       ],
       tareos: [
         'GET /api/tareos/configuracion',

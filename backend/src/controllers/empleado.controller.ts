@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { EmpleadoService } from '../services/empleado.service';
-import type { ApiResponse, ApiErrorResponse } from '../types/api.types';
-import type { MatrizPersonalResponse, EmpleadoMatrizPersonal } from '../types/empleado.types';
 import { ExcelGeneratorService } from '../services/excelGenerator.service';
+import type { ApiResponse, ApiErrorResponse } from '../types/api.types';
+import type { MatrizPersonalResponse, EmpleadoMatrizPersonal, ResumenActualizacionMasiva } from '../types/empleado.types';
 
 export class EmpleadoController {
   
@@ -401,7 +401,7 @@ export class EmpleadoController {
       
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
-      res.setHeader('Content-Length', buffer.length);
+      res.setHeader('Content-Length', buffer.length.toString());
       
       res.send(buffer);
     } catch (error) {
@@ -425,7 +425,7 @@ export class EmpleadoController {
       
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', 'attachment; filename="Matriz_Personal_Operativos.xlsx"');
-      res.setHeader('Content-Length', buffer.length);
+      res.setHeader('Content-Length', buffer.length.toString());
       
       res.send(buffer);
     } catch (error) {
@@ -449,7 +449,7 @@ export class EmpleadoController {
       
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', 'attachment; filename="Matriz_Personal_Administrativos.xlsx"');
-      res.setHeader('Content-Length', buffer.length);
+      res.setHeader('Content-Length', buffer.length.toString());
       
       res.send(buffer);
     } catch (error) {
@@ -473,7 +473,7 @@ export class EmpleadoController {
       
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', 'attachment; filename="Matriz_Personal_Cesados.xlsx"');
-      res.setHeader('Content-Length', buffer.length);
+      res.setHeader('Content-Length', buffer.length.toString());
       
       res.send(buffer);
     } catch (error) {
@@ -482,6 +482,93 @@ export class EmpleadoController {
       const errorResponse: ApiErrorResponse = {
         success: false,
         message: 'Error interno del servidor al generar archivo Excel de cesados',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async actualizarMatrizDesdeExcel(req: Request, res: Response): Promise<void> {
+    try {
+      if (!req.file) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'No se proporciono archivo Excel',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const tipoParam = req.query.tipo as string | undefined;
+      
+      if (!tipoParam) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'El parametro "tipo" es requerido. Valores permitidos: OPERATIVO, ADMINISTRATIVO, CESADO',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const tiposValidos = ['OPERATIVO', 'ADMINISTRATIVO', 'CESADO'];
+      const tipoUpper = tipoParam.toUpperCase();
+      
+      if (!tiposValidos.includes(tipoUpper)) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: `Tipo de empleado invalido. Valores permitidos: ${tiposValidos.join(', ')}`,
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      console.log(`Procesando actualizacion masiva de empleados tipo: ${tipoUpper}`);
+      console.log(`Archivo recibido: ${req.file.originalname} (${req.file.size} bytes)`);
+
+      const { ExcelUpdateProcessorService } = await import('../services/excelUpdateProcessor.service');
+      
+      const resultadoProcesamiento = await ExcelUpdateProcessorService.procesarExcelActualizacion(
+        req.file.buffer,
+        tipoUpper as 'OPERATIVO' | 'ADMINISTRATIVO' | 'CESADO'
+      );
+
+      if (!resultadoProcesamiento.success || resultadoProcesamiento.empleados.length === 0) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'No se pudieron procesar empleados del archivo Excel',
+          error: resultadoProcesamiento.errores,
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      console.log(`Excel procesado: ${resultadoProcesamiento.filasValidas} empleados validos de ${resultadoProcesamiento.totalFilas} filas`);
+
+      const resumenActualizacion = await EmpleadoService.actualizarEmpleadosDesdeExcel(
+        resultadoProcesamiento.empleados,
+        tipoUpper as 'OPERATIVO' | 'ADMINISTRATIVO' | 'CESADO'
+      );
+
+      const response: ApiResponse<ResumenActualizacionMasiva> = {
+        success: true,
+        message: `Actualizacion completada: ${resumenActualizacion.exitosos} empleados actualizados, ${resumenActualizacion.sin_cambios} sin cambios, ${resumenActualizacion.con_errores} con errores`,
+        data: resumenActualizacion,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en actualizarMatrizDesdeExcel:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: error instanceof Error ? error.message : 'Error interno del servidor al actualizar empleados',
         error: process.env.NODE_ENV === 'development' ? error : undefined,
         timestamp: new Date().toISOString()
       };
