@@ -15,7 +15,7 @@ export class ExcelGeneratorService {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Matriz Personal Operativos');
 
-    worksheet.mergeCells('B3:BF3');
+    worksheet.mergeCells('B3:BZ3');
     const tituloCell = worksheet.getCell('B3');
     tituloCell.value = 'MATRIZ DE DATOS PERSONAL OPERATIVO';
     tituloCell.font = { size: 16, bold: true };
@@ -57,7 +57,7 @@ export class ExcelGeneratorService {
       { col: 'AC', value: 'ALTA SUNAT', width: 12, color: 'FFFFFF' },
       { col: 'AD', value: 'DNI HIJOS', width: 12, color: 'FFFFFF' },
       { col: 'AE', value: 'CERTIFICADOS', width: 25, color: 'FFFFFF' },
-      { col: 'AF', value: 'ANEXO II CONTRATO (RRHH ES CONFORME)', width: 18, color: 'FF0000' },
+      { col: 'AF', value: 'ANEXO II CONTRATO (SOLO CONDUCTORES)', width: 18, color: 'FF0000' },
       { col: 'AG', value: 'CARGO DE POLITICA SALARIAL', width: 25, color: 'FF0000' },
       { col: 'AH', value: 'TIPO CONTRATO', width: 16, color: 'FFFF00' }
     ];
@@ -89,6 +89,8 @@ export class ExcelGeneratorService {
     const colVencimiento = colInicioCont;
     const colUltimoContrato = colVencimiento + maxContratos;
     const colObservacion = colUltimoContrato + 1;
+    const colHijosInicio = colObservacion + 1;
+    const colSalariosInicio = colHijosInicio + 4;
     
     worksheet.mergeCells(`${this.getColumnLetter(colVencimiento)}5:${this.getColumnLetter(colObservacion)}5`);
     const fechasContratosCell = worksheet.getCell(`${this.getColumnLetter(colVencimiento)}5`);
@@ -163,7 +165,6 @@ export class ExcelGeneratorService {
       right: { style: 'thin' }
     };
     worksheet.getColumn(obsCol).width = 30;
-    contratoCol++;
 
     const hijosHeaders = [
       { label: '0-3', color: 'FFC000' },
@@ -173,7 +174,7 @@ export class ExcelGeneratorService {
     ];
 
     hijosHeaders.forEach((header, idx) => {
-      const colLetter = this.getColumnLetter(contratoCol + idx);
+      const colLetter = this.getColumnLetter(colHijosInicio + idx);
       const cell = worksheet.getCell(`${colLetter}6`);
       cell.value = header.label;
       cell.fill = {
@@ -190,6 +191,41 @@ export class ExcelGeneratorService {
         right: { style: 'thin' }
       };
       worksheet.getColumn(colLetter).width = 8;
+    });
+
+    const salariosHeaders = [
+      { label: 'REMUNERACION BASICO', color: 'C6E0B4', width: 18 },
+      { label: 'ASIGNACION FAMILIAR', color: 'C6E0B4', width: 18 },
+      { label: 'AFP', color: 'FFE699', width: 15 },
+      { label: 'SCUI - SPP', color: 'FFE699', width: 15 },
+      { label: 'Comision', color: 'FFE699', width: 12 },
+      { label: 'F.I SPP', color: 'FFE699', width: 12 },
+      { label: 'BANCO CUENTA DE HABERES', color: 'B4C7E7', width: 25 },
+      { label: 'CUENTA DE HABERES', color: 'B4C7E7', width: 20 },
+      { label: 'CCI CUENTA DE HABERES', color: 'B4C7E7', width: 22 },
+      { label: 'BANCO CTS', color: 'F8CBAD', width: 20 },
+      { label: 'CUENTA CTS', color: 'F8CBAD', width: 20 },
+      { label: 'CCI CTS', color: 'F8CBAD', width: 22 }
+    ];
+
+    salariosHeaders.forEach((header, idx) => {
+      const colLetter = this.getColumnLetter(colSalariosInicio + idx);
+      const cell = worksheet.getCell(`${colLetter}6`);
+      cell.value = header.label;
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: header.color }
+      };
+      cell.font = { bold: true, size: 10 };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+      worksheet.getColumn(colLetter).width = header.width;
     });
 
     empleados.forEach((empleado, index) => {
@@ -251,6 +287,20 @@ export class ExcelGeneratorService {
       row.getCell(this.getColumnLetter(currentContratoCol + 1)).value = empleado['3_6'] || 0;
       row.getCell(this.getColumnLetter(currentContratoCol + 2)).value = empleado['6_9'] || 0;
       row.getCell(this.getColumnLetter(currentContratoCol + 3)).value = empleado['9_12'] || 0;
+      currentContratoCol += 4;
+
+      row.getCell(this.getColumnLetter(currentContratoCol)).value = empleado.remuneracion_basico || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 1)).value = empleado.asignacion_familiar || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 2)).value = empleado.afp || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 3)).value = empleado.scui_spp || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 4)).value = empleado.comision || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 5)).value = empleado.fi_spp || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 6)).value = empleado.banco_cuenta_haberes || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 7)).value = empleado.cuenta_haberes || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 8)).value = empleado.cci_cuenta_haberes || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 9)).value = empleado.banco_cts || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 10)).value = empleado.cuenta_cts || '';
+      row.getCell(this.getColumnLetter(currentContratoCol + 11)).value = empleado.cci_cts || '';
 
       row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
         if (colNumber > 1) {
@@ -281,7 +331,7 @@ export class ExcelGeneratorService {
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Matriz Personal Cesados');
 
-    worksheet.mergeCells('B3:BF3');
+    worksheet.mergeCells('B3:BZ3');
     const tituloCell = worksheet.getCell('B3');
     tituloCell.value = 'MATRIZ DE DATOS PERSONAL CESADO';
     tituloCell.font = { size: 16, bold: true };
@@ -363,7 +413,7 @@ export class ExcelGeneratorService {
 
     worksheet.mergeCells('AF5:AF6');
     const anexoCell = worksheet.getCell('AF5');
-    anexoCell.value = 'ANEXO II CONTRATO (RRHH ES CONFORME)';
+    anexoCell.value = 'ANEXO II CONTRATO (SOLO CONDUCTORES)';
     anexoCell.fill = {
       type: 'pattern',
       pattern: 'solid',
@@ -424,6 +474,7 @@ export class ExcelGeneratorService {
     const colUltimoContrato = colVencimiento + maxContratos;
     const colObservacion = colUltimoContrato + 1;
     const colFechaCeses = colObservacion + 1;
+    const colSalariosInicio = colFechaCeses + 1;
     
     worksheet.mergeCells(`${this.getColumnLetter(colVencimiento)}5:${this.getColumnLetter(colObservacion)}5`);
     const fechasContratosCell = worksheet.getCell(`${this.getColumnLetter(colVencimiento)}5`);
@@ -518,6 +569,41 @@ export class ExcelGeneratorService {
     };
     worksheet.getColumn(fechaCesesCol).width = 16;
 
+    const salariosHeaders = [
+      { label: 'REMUNERACION BASICO', color: 'C6E0B4', width: 18 },
+      { label: 'ASIGNACION FAMILIAR', color: 'C6E0B4', width: 18 },
+      { label: 'AFP', color: 'FFE699', width: 15 },
+      { label: 'SCUI - SPP', color: 'FFE699', width: 15 },
+      { label: 'Comision', color: 'FFE699', width: 12 },
+      { label: 'F.I SPP', color: 'FFE699', width: 12 },
+      { label: 'BANCO CUENTA DE HABERES', color: 'B4C7E7', width: 25 },
+      { label: 'CUENTA DE HABERES', color: 'B4C7E7', width: 20 },
+      { label: 'CCI CUENTA DE HABERES', color: 'B4C7E7', width: 22 },
+      { label: 'BANCO CTS', color: 'F8CBAD', width: 20 },
+      { label: 'CUENTA CTS', color: 'F8CBAD', width: 20 },
+      { label: 'CCI CTS', color: 'F8CBAD', width: 22 }
+    ];
+
+    salariosHeaders.forEach((header, idx) => {
+      const colLetter = this.getColumnLetter(colSalariosInicio + idx);
+      const cell = worksheet.getCell(`${colLetter}6`);
+      cell.value = header.label;
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: header.color }
+      };
+      cell.font = { bold: true, size: 10 };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+      worksheet.getColumn(colLetter).width = header.width;
+    });
+
     empleados.forEach((empleado, index) => {
       const rowNumber = 7 + index;
       const row = worksheet.getRow(rowNumber);
@@ -574,6 +660,20 @@ export class ExcelGeneratorService {
 
       const fechaCesesColLetter = this.getColumnLetter(colFechaCeses);
       row.getCell(fechaCesesColLetter).value = empleado.fecha_ceses || '';
+
+      let currentSalarioCol = colSalariosInicio;
+      row.getCell(this.getColumnLetter(currentSalarioCol)).value = empleado.remuneracion_basico || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 1)).value = empleado.asignacion_familiar || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 2)).value = empleado.afp || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 3)).value = empleado.scui_spp || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 4)).value = empleado.comision || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 5)).value = empleado.fi_spp || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 6)).value = empleado.banco_cuenta_haberes || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 7)).value = empleado.cuenta_haberes || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 8)).value = empleado.cci_cuenta_haberes || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 9)).value = empleado.banco_cts || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 10)).value = empleado.cuenta_cts || '';
+      row.getCell(this.getColumnLetter(currentSalarioCol + 11)).value = empleado.cci_cts || '';
 
       row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
         if (colNumber > 1) {

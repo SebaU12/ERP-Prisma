@@ -39,6 +39,18 @@ export interface EmpleadoMatrizPersonal {
   "3_6"?: number;
   "6_9"?: number;
   "9_12"?: number;
+  remuneracion_basico: string | null;
+  asignacion_familiar: string | null;
+  afp: string | null;
+  scui_spp: string | null;
+  comision: string | null;
+  fi_spp: string | null;
+  banco_cuenta_haberes: string | null;
+  cuenta_haberes: string | null;
+  cci_cuenta_haberes: string | null;
+  banco_cts: string | null;
+  cuenta_cts: string | null;
+  cci_cts: string | null;
   fecha_ceses: string | null;
 }
 

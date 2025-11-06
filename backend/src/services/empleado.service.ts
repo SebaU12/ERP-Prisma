@@ -44,7 +44,17 @@ export class EmpleadoService {
             }
           },
           informacion_hijos: true,
-          informacion_bancaria: true
+          informacion_bancaria: true,
+          fondos_pension: true,
+          salarios: {
+            where: {
+              estado: 'VIGENTE'
+            },
+            orderBy: {
+              fecha_vigencia_desde: 'desc'
+            },
+            take: 1
+          }
         }
       });
 
@@ -120,7 +130,17 @@ export class EmpleadoService {
             }
           },
           informacion_hijos: true,
-          informacion_bancaria: true
+          informacion_bancaria: true,
+          fondos_pension: true,
+          salarios: {
+            where: {
+              estado: 'VIGENTE'
+            },
+            orderBy: {
+              fecha_vigencia_desde: 'desc'
+            },
+            take: 1
+          }
         }
       });
 
@@ -179,6 +199,10 @@ export class EmpleadoService {
     const contratoActual = empleado.contratos.find(c => c.estado === 'VIGENTE') || 
                           empleado.contratos[empleado.contratos.length - 1];
 
+    const salarioActual = empleado.salarios && empleado.salarios.length > 0 ? empleado.salarios[0] : null;
+    const fondoPension = empleado.fondos_pension;
+    const infoBancaria = empleado.informacion_bancaria;
+
     const matriz: EmpleadoMatrizPersonal = {
       estado: empleado.informacion_laboral?.estado || 'ACTIVO',
       nacionalidad: empleado.nacionalidad || null,
@@ -226,6 +250,24 @@ export class EmpleadoService {
       observacion: contratoActual?.observaciones || null,
       fecha_ceses: (empleado.informacion_laboral as any)?.fecha_ceses ? 
         formatearFechaIngreso((empleado.informacion_laboral as any).fecha_ceses) : null,
+
+      remuneracion_basico: salarioActual?.sueldo_basico ? 
+        salarioActual.sueldo_basico.toString() : null,
+      asignacion_familiar: salarioActual?.asignacion_familiar ? 
+        salarioActual.asignacion_familiar.toString() : null,
+
+      afp: fondoPension?.afp_nombre || null,
+      scui_spp: fondoPension?.numero_cuspp || null,
+      comision: fondoPension?.comision_porcentaje ? 
+        fondoPension.comision_porcentaje.toString() : null,
+      fi_spp: fondoPension?.fondo_inversion_spp || null,
+
+      banco_cuenta_haberes: infoBancaria?.banco || null,
+      cuenta_haberes: infoBancaria?.numero_cuenta || null,
+      cci_cuenta_haberes: infoBancaria?.cci || null,
+      banco_cts: infoBancaria?.banco_cts || null,
+      cuenta_cts: infoBancaria?.cuenta_cts || null,
+      cci_cts: infoBancaria?.cci_cts || null,
     };
 
     if (empleado.informacion_hijos) {
@@ -277,7 +319,17 @@ export class EmpleadoService {
             }
           },
           informacion_hijos: true,
-          informacion_bancaria: true
+          informacion_bancaria: true,
+          fondos_pension: true,
+          salarios: {
+            where: {
+              estado: 'VIGENTE'
+            },
+            orderBy: {
+              fecha_vigencia_desde: 'desc'
+            },
+            take: 1
+          }
         }
       });
 
@@ -334,7 +386,17 @@ export class EmpleadoService {
             }
           },
           informacion_hijos: true,
-          informacion_bancaria: true
+          informacion_bancaria: true,
+          fondos_pension: true,
+          salarios: {
+            where: {
+              estado: 'VIGENTE'
+            },
+            orderBy: {
+              fecha_vigencia_desde: 'desc'
+            },
+            take: 1
+          }
         }
       });
 
@@ -463,7 +525,18 @@ export class EmpleadoService {
           contratos: {
             orderBy: { numero_contrato: 'asc' }
           },
-          informacion_hijos: true
+          informacion_hijos: true,
+          salarios: {
+            where: {
+              estado: 'VIGENTE'
+            },
+            orderBy: {
+              fecha_vigencia_desde: 'desc'
+            },
+            take: 1
+          },
+          fondos_pension: true,
+          informacion_bancaria: true
         }
       });
 
@@ -491,6 +564,10 @@ export class EmpleadoService {
       if (tipoMatriz === 'CESADO') {
         await this.detectarYAplicarCambiosFechaCeses(empleadoBD, empleadoExcel, cambios);
       }
+
+      await this.detectarYAplicarCambiosSalarios(empleadoBD, empleadoExcel, cambios);
+      await this.detectarYAplicarCambiosFondosPension(empleadoBD, empleadoExcel, cambios);
+      await this.detectarYAplicarCambiosInformacionBancaria(empleadoBD, empleadoExcel, cambios);
 
       return {
         dni: dniSeguro,
@@ -915,6 +992,303 @@ export class EmpleadoService {
     }
   }
 
+  private static async detectarYAplicarCambiosSalarios(
+    empleadoBD: any,
+    empleadoExcel: EmpleadoActualizacion,
+    cambios: CambioDetectado[]
+  ): Promise<void> {
+    const actualizaciones: any = {};
+    
+    const salarioActual = empleadoBD.salarios && empleadoBD.salarios.length > 0 
+      ? empleadoBD.salarios[0] 
+      : null;
+
+    if (empleadoExcel.remuneracion_basico !== null && empleadoExcel.remuneracion_basico !== undefined) {
+      const valorExcel = this.parsearDecimal(empleadoExcel.remuneracion_basico);
+      if (valorExcel !== null) {
+        const valorBD = salarioActual?.sueldo_basico ? Number(salarioActual.sueldo_basico) : null;
+        if (valorBD === null || Math.abs(valorExcel - valorBD) > 0.01) {
+          cambios.push({
+            campo: 'sueldo_basico',
+            valorAnterior: valorBD,
+            valorNuevo: valorExcel,
+            tabla: 'salarios'
+          });
+          actualizaciones.sueldo_basico = valorExcel;
+        }
+      }
+    }
+
+    if (empleadoExcel.asignacion_familiar !== null && empleadoExcel.asignacion_familiar !== undefined) {
+      const valorExcel = this.parsearDecimal(empleadoExcel.asignacion_familiar);
+      if (valorExcel !== null) {
+        const valorBD = salarioActual?.asignacion_familiar ? Number(salarioActual.asignacion_familiar) : null;
+        if (valorBD === null || Math.abs(valorExcel - valorBD) > 0.01) {
+          cambios.push({
+            campo: 'asignacion_familiar',
+            valorAnterior: valorBD,
+            valorNuevo: valorExcel,
+            tabla: 'salarios'
+          });
+          actualizaciones.asignacion_familiar = valorExcel;
+        }
+      }
+    }
+
+    if (Object.keys(actualizaciones).length > 0) {
+      if (salarioActual) {
+        await prisma.salario.update({
+          where: { id: salarioActual.id },
+          data: actualizaciones
+        });
+      } else {
+        await prisma.salario.create({
+          data: {
+            empleado_id: empleadoBD.id,
+            sueldo_basico: actualizaciones.sueldo_basico || 0,
+            asignacion_familiar: actualizaciones.asignacion_familiar || 0,
+            fecha_vigencia_desde: new Date(),
+            estado: 'VIGENTE'
+          }
+        });
+      }
+    }
+  }
+
+  private static async detectarYAplicarCambiosFondosPension(
+    empleadoBD: any,
+    empleadoExcel: EmpleadoActualizacion,
+    cambios: CambioDetectado[]
+  ): Promise<void> {
+    if (!empleadoBD.fondos_pension && !empleadoExcel.afp && !empleadoExcel.scui_spp) {
+      return;
+    }
+
+    const actualizaciones: any = {};
+    const fondoPension = empleadoBD.fondos_pension;
+
+    if (empleadoExcel.afp !== null && empleadoExcel.afp !== undefined) {
+      const valorExcel = String(empleadoExcel.afp).trim();
+      const valorBD = fondoPension?.afp_nombre || null;
+      if (valorExcel !== valorBD) {
+        cambios.push({
+          campo: 'afp_nombre',
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'fondos_pension'
+        });
+        actualizaciones.afp_nombre = valorExcel;
+      }
+    }
+
+    if (empleadoExcel.scui_spp !== null && empleadoExcel.scui_spp !== undefined) {
+      const valorExcel = String(empleadoExcel.scui_spp).trim();
+      const valorBD = fondoPension?.numero_cuspp || null;
+      if (valorExcel !== valorBD) {
+        cambios.push({
+          campo: 'numero_cuspp',
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'fondos_pension'
+        });
+        actualizaciones.numero_cuspp = valorExcel;
+      }
+    }
+
+    if (empleadoExcel.comision !== null && empleadoExcel.comision !== undefined) {
+      const valorExcel = this.parsearDecimal(empleadoExcel.comision);
+      if (valorExcel !== null) {
+        const valorBD = fondoPension?.comision_porcentaje ? Number(fondoPension.comision_porcentaje) : null;
+        if (valorBD === null || Math.abs(valorExcel - valorBD) > 0.0001) {
+          cambios.push({
+            campo: 'comision_porcentaje',
+            valorAnterior: valorBD,
+            valorNuevo: valorExcel,
+            tabla: 'fondos_pension'
+          });
+          actualizaciones.comision_porcentaje = valorExcel;
+        }
+      }
+    }
+
+    if (empleadoExcel.fi_spp !== null && empleadoExcel.fi_spp !== undefined) {
+      const valorExcel = String(empleadoExcel.fi_spp).trim();
+      const valorBD = fondoPension?.fondo_inversion_spp || null;
+      if (valorExcel !== valorBD) {
+        cambios.push({
+          campo: 'fondo_inversion_spp',
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'fondos_pension'
+        });
+        actualizaciones.fondo_inversion_spp = valorExcel;
+      }
+    }
+
+    if (Object.keys(actualizaciones).length > 0) {
+      if (fondoPension) {
+        await prisma.fondosPension.update({
+          where: { id: fondoPension.id },
+          data: actualizaciones
+        });
+      } else {
+        const tipoPension = empleadoExcel.afp ? 'SPP' : 'SNP';
+        await prisma.fondosPension.create({
+          data: {
+            empleado_id: empleadoBD.id,
+            tipo_pension: tipoPension,
+            afp_nombre: actualizaciones.afp_nombre || null,
+            numero_cuspp: actualizaciones.numero_cuspp || null,
+            comision_porcentaje: actualizaciones.comision_porcentaje || null,
+            fondo_inversion_spp: actualizaciones.fondo_inversion_spp || null,
+            estado: 'ACTIVO'
+          }
+        });
+      }
+    }
+  }
+
+  private static async detectarYAplicarCambiosInformacionBancaria(
+    empleadoBD: any,
+    empleadoExcel: EmpleadoActualizacion,
+    cambios: CambioDetectado[]
+  ): Promise<void> {
+    if (!empleadoBD.informacion_bancaria && !empleadoExcel.banco_cuenta_haberes && !empleadoExcel.cuenta_haberes) {
+      return;
+    }
+
+    const actualizaciones: any = {};
+    const infoBancaria = empleadoBD.informacion_bancaria;
+
+    if (empleadoExcel.banco_cuenta_haberes !== null && empleadoExcel.banco_cuenta_haberes !== undefined) {
+      const valorExcel = String(empleadoExcel.banco_cuenta_haberes).trim();
+      const valorBD = infoBancaria?.banco || null;
+      if (valorExcel !== valorBD) {
+        cambios.push({
+          campo: 'banco',
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'informacion_bancaria'
+        });
+        actualizaciones.banco = valorExcel;
+      }
+    }
+
+    if (empleadoExcel.cuenta_haberes !== null && empleadoExcel.cuenta_haberes !== undefined) {
+      const valorExcel = String(empleadoExcel.cuenta_haberes).trim();
+      const valorBD = infoBancaria?.numero_cuenta || null;
+      if (valorExcel !== valorBD) {
+        cambios.push({
+          campo: 'numero_cuenta',
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'informacion_bancaria'
+        });
+        actualizaciones.numero_cuenta = valorExcel;
+      }
+    }
+
+    if (empleadoExcel.cci_cuenta_haberes !== null && empleadoExcel.cci_cuenta_haberes !== undefined) {
+      const valorExcel = String(empleadoExcel.cci_cuenta_haberes).trim();
+      const valorBD = infoBancaria?.cci || null;
+      if (valorExcel !== valorBD) {
+        cambios.push({
+          campo: 'cci',
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'informacion_bancaria'
+        });
+        actualizaciones.cci = valorExcel;
+      }
+    }
+
+    if (empleadoExcel.banco_cts !== null && empleadoExcel.banco_cts !== undefined) {
+      const valorExcel = String(empleadoExcel.banco_cts).trim();
+      const valorBD = infoBancaria?.banco_cts || null;
+      if (valorExcel !== valorBD) {
+        cambios.push({
+          campo: 'banco_cts',
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'informacion_bancaria'
+        });
+        actualizaciones.banco_cts = valorExcel;
+      }
+    }
+
+    if (empleadoExcel.cuenta_cts !== null && empleadoExcel.cuenta_cts !== undefined) {
+      const valorExcel = String(empleadoExcel.cuenta_cts).trim();
+      const valorBD = infoBancaria?.cuenta_cts || null;
+      if (valorExcel !== valorBD) {
+        cambios.push({
+          campo: 'cuenta_cts',
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'informacion_bancaria'
+        });
+        actualizaciones.cuenta_cts = valorExcel;
+      }
+    }
+
+    if (empleadoExcel.cci_cts !== null && empleadoExcel.cci_cts !== undefined) {
+      const valorExcel = String(empleadoExcel.cci_cts).trim();
+      const valorBD = infoBancaria?.cci_cts || null;
+      if (valorExcel !== valorBD) {
+        cambios.push({
+          campo: 'cci_cts',
+          valorAnterior: valorBD,
+          valorNuevo: valorExcel,
+          tabla: 'informacion_bancaria'
+        });
+        actualizaciones.cci_cts = valorExcel;
+      }
+    }
+
+    if (Object.keys(actualizaciones).length > 0) {
+      if (infoBancaria) {
+        await prisma.informacionBancaria.update({
+          where: { id: infoBancaria.id },
+          data: actualizaciones
+        });
+      } else {
+        if (!actualizaciones.banco || !actualizaciones.numero_cuenta || !actualizaciones.cci) {
+          return;
+        }
+        
+        await prisma.informacionBancaria.create({
+          data: {
+            empleado_id: empleadoBD.id,
+            banco: actualizaciones.banco,
+            numero_cuenta: actualizaciones.numero_cuenta,
+            cci: actualizaciones.cci,
+            banco_cts: actualizaciones.banco_cts || null,
+            cuenta_cts: actualizaciones.cuenta_cts || null,
+            cci_cts: actualizaciones.cci_cts || null,
+            estado: 'ACTIVO'
+          }
+        });
+      }
+    }
+  }
+
+  private static parsearDecimal(valor: any): number | null {
+    if (valor === null || valor === undefined || valor === '') {
+      return null;
+    }
+
+    if (typeof valor === 'number') {
+      return valor;
+    }
+
+    if (typeof valor === 'string') {
+      const valorLimpio = valor.replace(/,/g, '').trim();
+      const numero = parseFloat(valorLimpio);
+      return !isNaN(numero) ? numero : null;
+    }
+
+    return null;
+  }
+
   private static parsearFecha(fechaStr: string | null | undefined): Date | null {
     if (!fechaStr || typeof fechaStr !== 'string') return null;
       
@@ -929,7 +1303,7 @@ export class EmpleadoService {
       }
     }
       
-      return null;
+    return null;
   }
 
   private static parsearFechaIngresoFormato(fechaStr: string | null | undefined): Date | null {

@@ -71,23 +71,21 @@ export class ExcelUpdateProcessorService {
         return {
           success: false,
           empleados: [],
-          errores: ['El archivo no contiene hojas válidas'],
+          errores: ['El archivo no contiene hojas validas'],
           advertencias: [],
           totalFilas: 0,
           filasValidas: 0
         };
       }
 
-      // Solución: usar aserción no-null
       const sheetName = workbook.SheetNames[0]!;
       const worksheet = workbook.Sheets[sheetName];
 
-      // Verificación adicional para mayor seguridad
       if (!worksheet) {
         return {
           success: false,
           empleados: [],
-          errores: ['No se pudo acceder a la hoja de cálculo'],
+          errores: ['No se pudo acceder a la hoja de calculo'],
           advertencias: [],
           totalFilas: 0,
           filasValidas: 0
@@ -98,14 +96,13 @@ export class ExcelUpdateProcessorService {
         return {
           success: false,
           empleados: [],
-          errores: ['La hoja está vacía'],
+          errores: ['La hoja esta vacia'],
           advertencias: [],
           totalFilas: 0,
           filasValidas: 0
         };
       }
 
-      // ... resto del código sin cambios
       const range = XLSX.utils.decode_range(worksheet['!ref']);
       let totalFilas = 0;
       let filasValidas = 0;
@@ -120,7 +117,7 @@ export class ExcelUpdateProcessorService {
 
         const dni = String(dniCell.v).trim();
         if (!/^\d{7,8}$/.test(dni)) {
-          errores.push(`Fila ${row}: DNI inválido "${dni}"`);
+          errores.push(`Fila ${row}: DNI invalido "${dni}"`);
           continue;
         }
 
@@ -138,7 +135,7 @@ export class ExcelUpdateProcessorService {
         return {
           success: false,
           empleados: [],
-          errores: ['No se encontraron empleados válidos en el archivo', ...errores],
+          errores: ['No se encontraron empleados validos en el archivo', ...errores],
           advertencias,
           totalFilas,
           filasValidas: 0
@@ -155,11 +152,11 @@ export class ExcelUpdateProcessorService {
       };
 
     } catch (error) {
-      console.error('Error al procesar Excel de actualización:', error);
+      console.error('Error al procesar Excel de actualizacion:', error);
       return {
         success: false,
         empleados: [],
-        errores: [`Error crítico al procesar archivo: ${error instanceof Error ? error.message : 'Error desconocido'}`],
+        errores: [`Error critico al procesar archivo: ${error instanceof Error ? error.message : 'Error desconocido'}`],
         advertencias: [],
         totalFilas: 0,
         filasValidas: 0
@@ -211,9 +208,9 @@ export class ExcelUpdateProcessorService {
       if (cellObs && cellObs.v) {
         empleado.observacion = String(cellObs.v).trim();
       }
+      colIndex++;
 
       if (tipoMatriz === 'OPERATIVO' || tipoMatriz === 'ADMINISTRATIVO') {
-        colIndex++;
         const rangosHijos = ['0_3', '3_6', '6_9', '9_12'];
         rangosHijos.forEach(rango => {
           const colHijo = this.indexToColumna(colIndex);
@@ -225,12 +222,24 @@ export class ExcelUpdateProcessorService {
           colIndex++;
         });
       } else if (tipoMatriz === 'CESADO') {
-        colIndex++;
         const colFechaCeses = this.indexToColumna(colIndex);
         const cellCeses = worksheet[`${colFechaCeses}${row}`];
         if (cellCeses && cellCeses.v) {
           empleado.fecha_ceses = String(cellCeses.v).trim();
         }
+        colIndex++;
+      }
+
+      const columnasSalarios = this.obtenerColumnaSalarios(worksheet);
+      if (columnasSalarios.inicio !== null && Object.keys(columnasSalarios.columnas).length > 0) {
+        Object.entries(columnasSalarios.columnas).forEach(([col, campo]) => {
+          const cell = worksheet[`${col}${row}`];
+          if (cell && cell.v !== undefined && cell.v !== null && cell.v !== '') {
+            empleado[campo] = String(cell.v).trim();
+          } else {
+            empleado[campo] = null;
+          }
+        });
       }
     }
 
@@ -273,6 +282,68 @@ export class ExcelUpdateProcessorService {
     }
     
     return null;
+  }
+
+  private static obtenerColumnaSalarios(worksheet: XLSX.WorkSheet): { inicio: number | null, columnas: Record<string, string> } {
+    if (!worksheet['!ref']) return { inicio: null, columnas: {} };
+    const range = XLSX.utils.decode_range(worksheet['!ref']);
+    
+    const columnasSalarios: Record<string, string> = {};
+    let primeraColumnaIndex: number | null = null;
+    
+    for (let col = range.s.c; col <= range.e.c; col++) {
+      const cellAddress = XLSX.utils.encode_cell({ r: 5, c: col });
+      const cell = worksheet[cellAddress];
+      
+      if (cell && cell.v) {
+        const valor = String(cell.v).toLowerCase().trim();
+        const colLetter = XLSX.utils.encode_col(col);
+        
+        if ((valor.includes('remuneracion') && valor.includes('basico')) || 
+            (valor.includes('remuneracion') && !valor.includes('asignacion'))) {
+          columnasSalarios[colLetter] = 'remuneracion_basico';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor.includes('asignacion') && valor.includes('familiar')) {
+          columnasSalarios[colLetter] = 'asignacion_familiar';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor === 'afp' || (valor.includes('afp') && !valor.includes('scui'))) {
+          columnasSalarios[colLetter] = 'afp';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor.includes('scui') || (valor.includes('spp') && !valor.includes('f.i'))) {
+          columnasSalarios[colLetter] = 'scui_spp';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor.includes('comision') && !valor.includes('banco')) {
+          columnasSalarios[colLetter] = 'comision';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor.includes('f.i') || (valor.includes('fondo') && valor.includes('inversion'))) {
+          columnasSalarios[colLetter] = 'fi_spp';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor.includes('banco') && valor.includes('haberes') && !valor.includes('cuenta') && !valor.includes('cci')) {
+          columnasSalarios[colLetter] = 'banco_cuenta_haberes';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor.includes('cuenta') && valor.includes('haberes') && !valor.includes('cci') && !valor.includes('banco')) {
+          columnasSalarios[colLetter] = 'cuenta_haberes';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor.includes('cci') && valor.includes('haberes')) {
+          columnasSalarios[colLetter] = 'cci_cuenta_haberes';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor.includes('banco') && valor.includes('cts') && !valor.includes('cuenta') && !valor.includes('cci')) {
+          columnasSalarios[colLetter] = 'banco_cts';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor.includes('cuenta') && valor.includes('cts') && !valor.includes('cci') && !valor.includes('banco')) {
+          columnasSalarios[colLetter] = 'cuenta_cts';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        } else if (valor.includes('cci') && valor.includes('cts')) {
+          columnasSalarios[colLetter] = 'cci_cts';
+          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
+        }
+      }
+    }
+    
+    return {
+      inicio: primeraColumnaIndex,
+      columnas: columnasSalarios
+    };
   }
 
   private static procesarValorCelda(valor: any, campo: string): any {

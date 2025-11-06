@@ -44,9 +44,12 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1985-03-15'),
       sexo: 'M',
       estado_civil: 'CASADO',
-      banco: 'BANCO DE CREDITO DEL PERU',
-      numero_cuenta: '1931234567890',
-      cci: '00219300123456789012'
+      banco_haberes: 'BANCO DE CREDITO DEL PERU',
+      numero_cuenta_haberes: '1931234567890',
+      cci_haberes: '00219300123456789012',
+      banco_cts: 'BBVA CONTINENTAL',
+      cuenta_cts: '00110123456789012',
+      cci_cts: '01101100123456789050'
     },
     {
       dni: '8464680',
@@ -56,9 +59,12 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1980-07-22'),
       sexo: 'M',
       estado_civil: 'SOLTERO',
-      banco: 'BBVA',
-      numero_cuenta: '0011234567890123',
-      cci: '01101100123456789013'
+      banco_haberes: 'BBVA',
+      numero_cuenta_haberes: '0011234567890123',
+      cci_haberes: '01101100123456789013',
+      banco_cts: 'BBVA CONTINENTAL',
+      cuenta_cts: '00110123456789013',
+      cci_cts: '01101100123456789051'
     },
     {
       dni: '46978347',
@@ -68,9 +74,12 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1978-12-10'),
       sexo: 'M',
       estado_civil: 'CASADO',
-      banco: 'INTERBANK',
-      numero_cuenta: '2001234567890',
-      cci: '00320300123456789014'
+      banco_haberes: 'INTERBANK',
+      numero_cuenta_haberes: '2001234567890',
+      cci_haberes: '00320300123456789014',
+      banco_cts: 'INTERBANK',
+      cuenta_cts: '2001234567891',
+      cci_cts: '00320300123456789052'
     },
     {
       dni: '45742894',
@@ -80,9 +89,12 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1982-05-18'),
       sexo: 'M',
       estado_civil: 'DIVORCIADO',
-      banco: 'SCOTIABANK',
-      numero_cuenta: '7001234567890',
-      cci: '00970900123456789015'
+      banco_haberes: 'SCOTIABANK',
+      numero_cuenta_haberes: '7001234567890',
+      cci_haberes: '00970900123456789015',
+      banco_cts: 'SCOTIABANK',
+      cuenta_cts: '7001234567891',
+      cci_cts: '00970900123456789053'
     },
     {
       dni: '32487284',
@@ -92,9 +104,12 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1987-11-03'),
       sexo: 'M',
       estado_civil: 'SOLTERO',
-      banco: 'BANCO DE CREDITO DEL PERU',
-      numero_cuenta: '1931234567891',
-      cci: '00219300123456789016'
+      banco_haberes: 'BANCO DE CREDITO DEL PERU',
+      numero_cuenta_haberes: '1931234567891',
+      cci_haberes: '00219300123456789016',
+      banco_cts: 'BANCO DE CREDITO DEL PERU',
+      cuenta_cts: '1931234567892',
+      cci_cts: '00219300123456789054'
     },
     {
       dni: '42641201',
@@ -104,9 +119,12 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1984-09-25'),
       sexo: 'M',
       estado_civil: 'CASADO',
-      banco: 'BBVA',
-      numero_cuenta: '0011234567890124',
-      cci: '01101100123456789017'
+      banco_haberes: 'BBVA',
+      numero_cuenta_haberes: '0011234567890124',
+      cci_haberes: '01101100123456789017',
+      banco_cts: 'BBVA CONTINENTAL',
+      cuenta_cts: '00110123456789014',
+      cci_cts: '01101100123456789055'
     },
     {
       dni: '45546335',
@@ -116,9 +134,12 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1979-04-12'),
       sexo: 'M',
       estado_civil: 'CASADO',
-      banco: 'INTERBANK',
-      numero_cuenta: '2001234567891',
-      cci: '00320300123456789018'
+      banco_haberes: 'INTERBANK',
+      numero_cuenta_haberes: '2001234567891',
+      cci_haberes: '00320300123456789018',
+      banco_cts: 'INTERBANK',
+      cuenta_cts: '2001234567893',
+      cci_cts: '00320300123456789056'
     },
     {
       dni: '42144710',
@@ -128,9 +149,12 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1986-01-30'),
       sexo: 'M',
       estado_civil: 'SOLTERO',
-      banco: 'SCOTIABANK',
-      numero_cuenta: '7001234567891',
-      cci: '00970900123456789019'
+      banco_haberes: 'SCOTIABANK',
+      numero_cuenta_haberes: '7001234567891',
+      cci_haberes: '00970900123456789019',
+      banco_cts: 'SCOTIABANK',
+      cuenta_cts: '7001234567892',
+      cci_cts: '00970900123456789057'
     },
     {
       dni: '80394103',
@@ -140,9 +164,12 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1983-08-14'),
       sexo: 'M',
       estado_civil: 'CASADO',
-      banco: 'BANCO DE CREDITO DEL PERU',
-      numero_cuenta: '1931234567892',
-      cci: '00219300123456789020'
+      banco_haberes: 'BANCO DE CREDITO DEL PERU',
+      numero_cuenta_haberes: '1931234567892',
+      cci_haberes: '00219300123456789020',
+      banco_cts: 'BANCO DE CREDITO DEL PERU',
+      cuenta_cts: '1931234567894',
+      cci_cts: '00219300123456789058'
     },
     {
       dni: '7500624',
@@ -152,9 +179,12 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1981-06-07'),
       sexo: 'M',
       estado_civil: 'DIVORCIADO',
-      banco: 'BBVA',
-      numero_cuenta: '0011234567890125',
-      cci: '01101100123456789021'
+      banco_haberes: 'BBVA',
+      numero_cuenta_haberes: '0011234567890125',
+      cci_haberes: '01101100123456789021',
+      banco_cts: 'BBVA CONTINENTAL',
+      cuenta_cts: '00110123456789015',
+      cci_cts: '01101100123456789059'
     },
     {
       dni: '41467881',
@@ -164,11 +194,17 @@ async function seedEmployeesForTareo() {
       fecha_nacimiento: new Date('1988-02-20'),
       sexo: 'M',
       estado_civil: 'SOLTERO',
-      banco: 'INTERBANK',
-      numero_cuenta: '2001234567892',
-      cci: '00320300123456789022'
+      banco_haberes: 'INTERBANK',
+      numero_cuenta_haberes: '2001234567892',
+      cci_haberes: '00320300123456789022',
+      banco_cts: 'INTERBANK',
+      cuenta_cts: '2001234567895',
+      cci_cts: '00320300123456789060'
     }
   ];
+
+  const afpOptions = ['HABITAT', 'INTEGRA', 'PRIMA', 'PROFUTURO'];
+  const fondoInversionOptions = ['FONDO 0', 'FONDO 1', 'FONDO 2', 'FONDO 3'];
 
   for (const empleadoData of empleadosData) {
     console.log(`Procesando empleado: ${empleadoData.nombres} (${empleadoData.dni})`);
@@ -252,26 +288,33 @@ async function seedEmployeesForTareo() {
       }
     });
 
+    const afpSeleccionada = afpOptions[Math.floor(Math.random() * afpOptions.length)];
+    const fondoInversionSeleccionado = fondoInversionOptions[Math.floor(Math.random() * fondoInversionOptions.length)];
+
     await prisma.fondosPension.create({
       data: {
         empleado_id: empleado.id,
         tipo_pension: 'SPP',
-        afp_nombre: ['HABITAT', 'INTEGRA', 'PRIMA', 'PROFUTURO'][Math.floor(Math.random() * 4)],
+        afp_nombre: afpSeleccionada,
         numero_cuspp: `${empleadoData.dni}001`,
         fecha_afiliacion: new Date('2023-02-01'),
         comision_porcentaje: 1.25,
         seguro_porcentaje: 1.36,
         fondo_tipo: 'TIPO 2',
+        fondo_inversion_spp: fondoInversionSeleccionado,
         aporte_voluntario: 0,
         estado: 'ACTIVO'
       }
     });
 
+    const sueldoBasico = 1500.00 + (Math.floor(Math.random() * 10) * 100);
+    const asignacionFamiliar = empleadoData.estado_civil === 'CASADO' ? 102.50 : 0;
+
     await prisma.salario.create({
       data: {
         empleado_id: empleado.id,
-        sueldo_basico: 1500.00,
-        asignacion_familiar: empleadoData.estado_civil === 'CASADO' ? 102.50 : 0,
+        sueldo_basico: sueldoBasico,
+        asignacion_familiar: asignacionFamiliar,
         bonificacion_especial: 0,
         horas_extra_autorizadas: 8,
         tarifa_hora_extra: 12.50,
@@ -316,9 +359,12 @@ async function seedEmployeesForTareo() {
     await prisma.informacionBancaria.create({
       data: {
         empleado_id: empleado.id,
-        banco: empleadoData.banco,
-        numero_cuenta: empleadoData.numero_cuenta,
-        cci: empleadoData.cci,
+        banco: empleadoData.banco_haberes,
+        numero_cuenta: empleadoData.numero_cuenta_haberes,
+        cci: empleadoData.cci_haberes,
+        banco_cts: empleadoData.banco_cts,
+        cuenta_cts: empleadoData.cuenta_cts,
+        cci_cts: empleadoData.cci_cts,
         descuento_judicial: null,
         estado: 'ACTIVO'
       }
@@ -400,6 +446,39 @@ async function seedEmpleadosEspecificos() {
           salario_contrato: null
         }
       },
+      salarios: {
+        create: {
+          sueldo_basico: 2800.00,
+          asignacion_familiar: 0,
+          bonificacion_especial: 0,
+          horas_extra_autorizadas: 0,
+          tarifa_hora_extra: null,
+          bonificacion_movilidad: 0,
+          bonificacion_alimentacion: 0,
+          otros_ingresos: 0,
+          descuento_tardanzas: 0,
+          descuento_faltas: 0,
+          prestamos_empresa: 0,
+          otros_descuentos: 0,
+          fecha_vigencia_desde: new Date('2012-07-02'),
+          fecha_vigencia_hasta: null,
+          estado: 'VIGENTE'
+        }
+      },
+      fondos_pension: {
+        create: {
+          tipo_pension: 'SNP',
+          afp_nombre: null,
+          numero_cuspp: null,
+          fecha_afiliacion: null,
+          comision_porcentaje: null,
+          seguro_porcentaje: null,
+          fondo_tipo: null,
+          fondo_inversion_spp: null,
+          aporte_voluntario: 0,
+          estado: 'ACTIVO'
+        }
+      },
       informacion_hijos: {
         create: {
           rango_0_3: 1,
@@ -416,6 +495,9 @@ async function seedEmpleadosEspecificos() {
           banco: 'BANCO DE CREDITO DEL PERU',
           numero_cuenta: '1931234567893',
           cci: '00219300123456789023',
+          banco_cts: 'BBVA CONTINENTAL',
+          cuenta_cts: '00110123456789016',
+          cci_cts: '01101100123456789061',
           descuento_judicial: null,
           estado: 'ACTIVO'
         }
@@ -479,11 +561,47 @@ async function seedEmpleadosEspecificos() {
           anexo_ii_contrato: null
         }
       },
+      salarios: {
+        create: {
+          sueldo_basico: 1200.00,
+          asignacion_familiar: 0,
+          bonificacion_especial: 0,
+          horas_extra_autorizadas: 0,
+          tarifa_hora_extra: null,
+          bonificacion_movilidad: 0,
+          bonificacion_alimentacion: 0,
+          otros_ingresos: 0,
+          descuento_tardanzas: 0,
+          descuento_faltas: 0,
+          prestamos_empresa: 0,
+          otros_descuentos: 0,
+          fecha_vigencia_desde: new Date('2016-04-01'),
+          fecha_vigencia_hasta: null,
+          estado: 'VIGENTE'
+        }
+      },
+      fondos_pension: {
+        create: {
+          tipo_pension: 'SPP',
+          afp_nombre: 'PRIMA',
+          numero_cuspp: '76575417001',
+          fecha_afiliacion: new Date('2016-04-01'),
+          comision_porcentaje: 1.47,
+          seguro_porcentaje: 1.36,
+          fondo_tipo: 'TIPO 2',
+          fondo_inversion_spp: 'FONDO 2',
+          aporte_voluntario: 0,
+          estado: 'ACTIVO'
+        }
+      },
       informacion_bancaria: {
         create: {
           banco: 'BBVA',
           numero_cuenta: '0011234567890126',
           cci: '01101100123456789024',
+          banco_cts: 'BBVA CONTINENTAL',
+          cuenta_cts: '00110123456789017',
+          cci_cts: '01101100123456789062',
           descuento_judicial: null,
           estado: 'ACTIVO'
         }
@@ -513,7 +631,7 @@ async function seedEmpleadosEspecificos() {
           fecha_ingreso: new Date('2020-07-12'),
           fecha_ingreso_planilla: new Date('2020-08-20'),
           estado: 'PLANILLA',
-          cargo_politica_salarial: 'Por Necedidad de Mercado',
+          cargo_politica_salarial: 'Por Necesidad de Mercado',
           fecha_ceses: new Date('2020-08-31')
         }
       },
@@ -547,11 +665,47 @@ async function seedEmpleadosEspecificos() {
           anexo_ii_contrato: null
         }
       },
+      salarios: {
+        create: {
+          sueldo_basico: 2500.00,
+          asignacion_familiar: 0,
+          bonificacion_especial: 0,
+          horas_extra_autorizadas: 0,
+          tarifa_hora_extra: null,
+          bonificacion_movilidad: 0,
+          bonificacion_alimentacion: 0,
+          otros_ingresos: 0,
+          descuento_tardanzas: 0,
+          descuento_faltas: 0,
+          prestamos_empresa: 0,
+          otros_descuentos: 0,
+          fecha_vigencia_desde: new Date('2020-08-20'),
+          fecha_vigencia_hasta: new Date('2020-08-31'),
+          estado: 'INACTIVO'
+        }
+      },
+      fondos_pension: {
+        create: {
+          tipo_pension: 'SPP',
+          afp_nombre: 'PROFUTURO',
+          numero_cuspp: '25458443001',
+          fecha_afiliacion: new Date('2020-08-20'),
+          comision_porcentaje: 1.69,
+          seguro_porcentaje: 1.36,
+          fondo_tipo: 'TIPO 2',
+          fondo_inversion_spp: 'FONDO 2',
+          aporte_voluntario: 0,
+          estado: 'ACTIVO'
+        }
+      },
       informacion_bancaria: {
         create: {
           banco: 'INTERBANK',
           numero_cuenta: '2001234567893',
           cci: '00320300123456789025',
+          banco_cts: 'INTERBANK',
+          cuenta_cts: '2001234567896',
+          cci_cts: '00320300123456789063',
           descuento_judicial: null,
           estado: 'ACTIVO'
         }
