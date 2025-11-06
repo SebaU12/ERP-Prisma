@@ -1,3 +1,5 @@
+## Actualización de docs_bd.md
+
 # ESPECIFICACION TECNICA
 
 ## BASE DE DATOS SISTEMA ERP
@@ -7,8 +9,8 @@
 **Cliente:** TECNOLOGIAS ECOLOGICAS PRISMA SAC  
 **Proyecto:** Sistema ERP - Especificacion Base de Datos  
 **Fecha:** [Fecha actual]  
-**Version:** 3.3  
-**Tipo:** Especificacion Tecnica con Modulo Tareos, Informacion Bancaria y Tipos de Empleado
+**Version:** 3.4  
+**Tipo:** Especificacion Tecnica con Modulo Tareos, Informacion Bancaria, Tipos de Empleado, Datos Salariales y Sistema de Pensiones Completo
 
 _Documento Tecnico Confidencial_  
 _Especificacion para implementacion de base de datos PostgreSQL_
@@ -22,7 +24,7 @@ _Especificacion para implementacion de base de datos PostgreSQL_
 - [Relaciones entre Tablas](#relaciones-entre-tablas)
 - [Procesamiento Automatico de Tareos](#procesamiento-automatico-de-tareos)
 - [Consideraciones Tecnicas](#consideraciones-tecnicas)
-- [Guia de Migracion v3.2 -> v3.3](#guia-de-migracion-v32---v33)
+- [Guia de Migracion v3.3 -> v3.4](#guia-de-migracion-v33---v34)
 - [Resumen](#resumen)
 
 ---
@@ -31,7 +33,7 @@ _Especificacion para implementacion de base de datos PostgreSQL_
 
 ### Proposito del Documento
 
-Este documento especifica la estructura completa y actualizada de la base de datos PostgreSQL para el Sistema ERP de Recursos Humanos de **TECNOLOGIAS ECOLOGICAS PRISMA SAC**. Contiene las definiciones tecnicas necesarias para la implementacion correcta del esquema de base de datos con las mejoras aplicadas en la version 3.3, incluyendo el modulo completo de procesamiento automatico de tareos, la tabla de informacion bancaria, y la clasificacion de empleados por tipo.
+Este documento especifica la estructura completa y actualizada de la base de datos PostgreSQL para el Sistema ERP de Recursos Humanos de **TECNOLOGIAS ECOLOGICAS PRISMA SAC**. Contiene las definiciones tecnicas necesarias para la implementacion correcta del esquema de base de datos con las mejoras aplicadas en la version 3.4, incluyendo el modulo completo de procesamiento automatico de tareos, la tabla de informacion bancaria ampliada, sistema de pensiones completo, datos salariales integrados, y la clasificacion de empleados por tipo.
 
 ### Alcance
 
@@ -43,17 +45,19 @@ La especificacion incluye:
 - Claves primarias y foraneas
 - Relaciones entre entidades
 - Modulo completo de procesamiento de tareos
-- Tabla de informacion bancaria para datos de nomina
+- Tabla de informacion bancaria ampliada para datos de nomina y CTS
 - Tabla de tipos de empleado para clasificacion operativa
+- Sistema completo de fondos de pension con F.I SPP
+- Integracion de datos salariales en matriz personal
 - Integracion con Google Drive para archivos XLSX
 
-### Cambios en Version 3.3
+### Cambios en Version 3.4
 
-- **Nueva tabla tipos_empleado:** Tabla catalogo para clasificacion de empleados
-- **Campo agregado en informacion_laboral:** tipo_empleado_id para relacion con tipos
-- **Indices especializados:** Optimizacion para consultas por tipo de empleado
-- **Relacion N:1:** Informacion laboral con tipo de empleado
-- **Datos predefinidos:** OPERATIVO (id=1), ADMINISTRATIVO (id=2), CESADO (id=3)
+- **Campo agregado en fondos_pension:** fondo_inversion_spp para almacenar tipo de fondo de inversion SPP
+- **Campos agregados en informacion_bancaria:** banco_cts, cuenta_cts, cci_cts para manejo de cuentas CTS
+- **Integracion completa en matriz personal:** Todos los datos salariales, de pension y bancarios disponibles en exportacion Excel
+- **Actualizacion masiva ampliada:** Soporte para actualizar datos de salarios, pensiones y cuentas bancarias desde Excel
+- **Optimizacion de consultas:** Indices especializados para mejorar rendimiento en consultas de nomina
 
 ### Tecnologia Base
 
@@ -201,12 +205,6 @@ La especificacion incluye:
 | created_at                    | TIMESTAMP    | NOT NULL, DEFAULT NOW() | Fecha de creacion                                         |
 | updated_at                    | TIMESTAMP    | NOT NULL, DEFAULT NOW() | Ultima actualizacion                                      |
 
-**Notas de Implementacion:**
-
-- Los campos VARCHAR(100) permiten flexibilidad para almacenar diferentes tipos de valores: fechas formateadas, indicadores ('X', 'SI', 'NO'), o texto descriptivo
-- Los campos de fechas de emision de antecedentes son DATE para precision
-- fecha_vencimiento_brevete es DATE para facilitar alertas de vencimiento
-
 **Indices:**
 
 - `UNIQUE INDEX idx_documentacion_empleado ON documentacion(empleado_id)`
@@ -238,7 +236,7 @@ La especificacion incluye:
 
 ### Tabla: fondos_pension
 
-**Proposito:** Informacion de fondos de pension y AFP.
+**Proposito:** Informacion de fondos de pension y AFP con sistema SPP completo.
 
 | Campo               | Tipo          | Restricciones                                  | Descripcion                |
 | ------------------- | ------------- | ---------------------------------------------- | -------------------------- |
@@ -251,10 +249,14 @@ La especificacion incluye:
 | comision_porcentaje | DECIMAL(5,4)  | NULL                                           | Porcentaje comision        |
 | seguro_porcentaje   | DECIMAL(5,4)  | NULL                                           | Porcentaje seguro          |
 | fondo_tipo          | VARCHAR(10)   | NULL                                           | Tipo de fondo              |
+| fondo_inversion_spp | VARCHAR(50)   | NULL                                           | Fondo de inversion SPP     |
 | aporte_voluntario   | DECIMAL(10,2) | NULL, DEFAULT 0                                | Aporte voluntario mensual  |
 | estado              | VARCHAR(20)   | NOT NULL, DEFAULT 'ACTIVO'                     | Estado afiliacion          |
 | created_at          | TIMESTAMP     | NOT NULL, DEFAULT NOW()                        | Fecha de creacion          |
 | updated_at          | TIMESTAMP     | NOT NULL, DEFAULT NOW()                        | Ultima actualizacion       |
+
+**Campo Nuevo v3.4:**
+- **fondo_inversion_spp:** Almacena el tipo de fondo de inversion del SPP (Sistema Privado de Pensiones)
 
 **Indices:**
 
@@ -264,7 +266,7 @@ La especificacion incluye:
 
 ### Tabla: salarios
 
-**Proposito:** Estructura salarial y beneficios del empleado.
+**Proposito:** Estructura salarial y beneficios del empleado con historial de vigencia.
 
 | Campo                     | Tipo          | Restricciones               | Descripcion                |
 | ------------------------- | ------------- | --------------------------- | -------------------------- |
@@ -287,6 +289,10 @@ La especificacion incluye:
 | estado                    | VARCHAR(20)   | NOT NULL, DEFAULT 'VIGENTE' | Estado registro            |
 | created_at                | TIMESTAMP     | NOT NULL, DEFAULT NOW()     | Fecha de creacion          |
 | updated_at                | TIMESTAMP     | NOT NULL, DEFAULT NOW()     | Ultima actualizacion       |
+
+**Uso en Matriz Personal:**
+- Se exporta el salario VIGENTE más reciente
+- Campos principales: sueldo_basico y asignacion_familiar
 
 **Indices:**
 
@@ -311,10 +317,6 @@ La especificacion incluye:
 | created_at          | TIMESTAMP | NOT NULL, DEFAULT NOW()        | Fecha de creacion          |
 | updated_at          | TIMESTAMP | NOT NULL, DEFAULT NOW()        | Ultima actualizacion       |
 
-**Restricciones:**
-
-- `CHECK (rango_0_3 >= 0 AND rango_3_6 >= 0 AND rango_6_9 >= 0 AND rango_9_12 >= 0)`
-
 **Indices:**
 
 - `UNIQUE INDEX idx_hijos_empleado ON informacion_hijos(empleado_id)`
@@ -322,27 +324,34 @@ La especificacion incluye:
 
 ### Tabla: informacion_bancaria
 
-**Proposito:** Datos bancarios del empleado para procesamiento de nomina y pagos.
+**Proposito:** Datos bancarios del empleado para procesamiento de nomina, pagos y CTS.
 
-| Campo              | Tipo          | Restricciones              | Descripcion                           |
-| ------------------ | ------------- | -------------------------- | ------------------------------------- |
-| id                 | SERIAL        | PRIMARY KEY                | Identificador unico                   |
-| empleado_id        | INTEGER       | FOREIGN KEY, NOT NULL      | Referencia a empleados(id)            |
-| banco              | VARCHAR(50)   | NOT NULL                   | Nombre del banco                      |
-| numero_cuenta      | VARCHAR(30)   | NOT NULL                   | Numero de cuenta bancaria             |
-| cci                | VARCHAR(20)   | NOT NULL                   | Codigo cuenta interbancario           |
-| descuento_judicial | DECIMAL(10,2) | NULL                       | Monto de descuento judicial mensual   |
-| estado             | VARCHAR(20)   | NOT NULL, DEFAULT 'ACTIVO' | Estado de la cuenta (ACTIVO/INACTIVO) |
-| created_at         | TIMESTAMP     | NOT NULL, DEFAULT NOW()    | Fecha de creacion                     |
-| updated_at         | TIMESTAMP     | NOT NULL, DEFAULT NOW()    | Ultima actualizacion                  |
+| Campo              | Tipo          | Restricciones              | Descripcion                             |
+| ------------------ | ------------- | -------------------------- | --------------------------------------- |
+| id                 | SERIAL        | PRIMARY KEY                | Identificador unico                     |
+| empleado_id        | INTEGER       | FOREIGN KEY, NOT NULL      | Referencia a empleados(id)              |
+| banco              | VARCHAR(50)   | NOT NULL                   | Nombre del banco cuenta haberes         |
+| numero_cuenta      | VARCHAR(30)   | NOT NULL                   | Numero de cuenta bancaria haberes       |
+| cci                | VARCHAR(20)   | NOT NULL                   | Codigo cuenta interbancario haberes     |
+| banco_cts          | VARCHAR(50)   | NULL                       | Nombre del banco cuenta CTS             |
+| cuenta_cts         | VARCHAR(30)   | NULL                       | Numero de cuenta CTS                    |
+| cci_cts            | VARCHAR(20)   | NULL                       | Codigo cuenta interbancario CTS         |
+| descuento_judicial | DECIMAL(10,2) | NULL                       | Monto de descuento judicial mensual     |
+| estado             | VARCHAR(20)   | NOT NULL, DEFAULT 'ACTIVO' | Estado de las cuentas (ACTIVO/INACTIVO) |
+| created_at         | TIMESTAMP     | NOT NULL, DEFAULT NOW()    | Fecha de creacion                       |
+| updated_at         | TIMESTAMP     | NOT NULL, DEFAULT NOW()    | Ultima actualizacion                    |
+
+**Campos Nuevos v3.4:**
+- **banco_cts:** Banco donde se encuentra la cuenta CTS del empleado
+- **cuenta_cts:** Numero de cuenta CTS
+- **cci_cts:** Codigo de cuenta interbancario para CTS
 
 **Caracteristicas:**
 
 - Relacion 1:1 con empleados (una cuenta activa por empleado)
-- numero_cuenta almacenado como VARCHAR para preservar ceros a la izquierda
-- cci almacena el codigo interbancario de 20 digitos
-- descuento_judicial puede ser NULL si no aplica
-- estado permite manejar cuentas antiguas sin eliminarlas
+- Separacion de cuentas de haberes y CTS
+- Preservacion de formato de numeros de cuenta
+- Soporte para descuentos judiciales automaticos
 
 **Indices:**
 
@@ -353,6 +362,7 @@ La especificacion incluye:
 **Casos de Uso:**
 
 - Generacion de archivos de nomina para transferencias bancarias
+- Generacion de archivos para depositos CTS
 - Control de descuentos judiciales automaticos
 - Validacion de datos bancarios antes de pagos
 - Historial de cambios de cuentas bancarias
@@ -369,13 +379,6 @@ La especificacion incluye:
 | activo          | BOOLEAN      | NOT NULL, DEFAULT TRUE  | Configuracion activa                   |
 | created_at      | TIMESTAMP    | NOT NULL, DEFAULT NOW() | Fecha de creacion                      |
 | updated_at      | TIMESTAMP    | NOT NULL, DEFAULT NOW() | Ultima actualizacion                   |
-
-**Funcionalidad:**
-
-- Integracion Google Drive: Configuracion de carpeta para archivos XLSX
-- Patrones flexibles: Regex personalizable para nombres de archivo
-- Configuracion multiple: Soporte para diferentes carpetas por periodo
-- Estado activo: Control de configuraciones vigentes
 
 ### Tabla: tareos
 
@@ -396,12 +399,6 @@ La especificacion incluye:
 | fecha_procesamiento | TIMESTAMP    | NULL                           | Fecha/hora de procesamiento           |
 | created_at          | TIMESTAMP    | NOT NULL, DEFAULT NOW()        | Fecha de creacion                     |
 | updated_at          | TIMESTAMP    | NOT NULL, DEFAULT NOW()        | Ultima actualizacion                  |
-
-**Estados validos:**
-
-- `PROCESANDO` - Archivo en proceso de lectura y conversion
-- `COMPLETO` - Procesamiento exitoso, datos insertados
-- `ERROR` - Error en procesamiento, ver error_mensaje
 
 **Indices:**
 
@@ -439,13 +436,6 @@ La especificacion incluye:
 | created_at               | TIMESTAMP    | NOT NULL, DEFAULT NOW() | Fecha de creacion                        |
 | updated_at               | TIMESTAMP    | NOT NULL, DEFAULT NOW() | Ultima actualizacion                     |
 
-**Caracteristicas especiales:**
-
-- Empleado opcional: empleado_id puede ser NULL para empleados no registrados
-- DNI obligatorio: Siempre se registra DNI para identificacion
-- Campos numericos: Validacion automatica >= 0 para todos los dias
-- Integridad referencial: Cascade delete con tareo padre
-
 **Indices:**
 
 - `INDEX idx_tareo_empleados_tareo ON tareo_empleados(tareo_id)`
@@ -457,7 +447,6 @@ La especificacion incluye:
 ### Diagrama de Relaciones Actualizado
 
 ```
-
 tipos_empleado (1) ----> (N) informacion_laboral
 empleados (1) ----> (1) informacion_laboral
 empleados (1) ----> (N) contratos
@@ -469,7 +458,6 @@ empleados (1) ----> (1) informacion_hijos
 empleados (1) ----> (1) informacion_bancaria
 empleados (1) ----> (N) tareo_empleados
 tareos (1) ----> (N) tareo_empleados
-
 ```
 
 ### Definicion de Claves Foraneas
@@ -488,34 +476,6 @@ tareos (1) ----> (N) tareo_empleados
 | tareo_empleados      | tareo_id         | tareos(id) ON DELETE CASCADE     |
 | tareo_empleados      | empleado_id      | empleados(id) ON DELETE SET NULL |
 
-### Relaciones Tipos de Empleado
-
-**Clasificacion operativa:**
-
-- tipos_empleado.id: Catalogo predefinido con 3 tipos
-- informacion_laboral.tipo_empleado_id: Relacion obligatoria N:1
-- No permite DELETE CASCADE: Los tipos son datos de catalogo
-- Facilita consultas por tipo: Operativos vs Administrativos vs Cesados
-- Indices optimizados: Consultas rapidas por tipo y estado
-
-### Relaciones Modulo Tareos
-
-**Integridad de datos:**
-
-- tareo_empleados.tareo_id: Cascade delete - si se elimina tareo, se eliminan empleados
-- tareo_empleados.empleado_id: Set NULL - si se elimina empleado, mantiene registro tareo
-- Busqueda bidireccional: Empleado puede tener multiples registros tareo
-- Periodo unico: Un tareo por ubicacion/turno/mes
-
-### Relaciones Informacion Bancaria
-
-**Integridad de datos:**
-
-- informacion_bancaria.empleado_id: Cascade delete - si se elimina empleado, se elimina info bancaria
-- Relacion 1:1: Un empleado tiene una cuenta bancaria activa
-- Estado de cuenta: Permite desactivar sin eliminar
-- Auditoria completa: Timestamps de creacion y modificacion
-
 ## Procesamiento Automatico de Tareos
 
 ### Flujo de Procesamiento
@@ -529,31 +489,6 @@ tareos (1) ----> (N) tareo_empleados
 7. Validacion: Validacion datos empleados y conceptos laborales
 8. Insercion: Insercion en tablas tareos y tareo_empleados
 9. Auditoria: Registro estado procesamiento y errores
-
-### Patrones de Nombres Soportados
-
-- Con turno: `Ubicacion Turno Dia/Noche Mes Ano.xlsx`
-- Sin turno: `Ubicacion Mes Ano.xlsx`
-- Ejemplos validos:
-  - Puente Piedra Turno Dia Agosto 2025.xlsx
-  - Base San Antonio Agosto 2025.xlsx
-  - Centro Lima Turno Noche Septiembre 2025.xlsx
-
-### Deteccion Automatica de Columnas
-
-| Campo            | Variaciones Detectadas                        |
-| ---------------- | --------------------------------------------- |
-| DNI              | dni, documento, doc, cedula, numero documento |
-| Nombres          | nombres, trabajador, empleado, personal       |
-| Zona             | zona, area, sector, ubicacion, ruta           |
-| Placa            | placa, placas, vehiculo, numero placa         |
-| CUT              | cut, codigo, codigo trabajador                |
-| Tipo Unidad      | tipo unidad, tipo, categoria, clase unidad    |
-| Dias Trabajados  | dias trabajados, trabajados, dt               |
-| Faltas           | faltas, inasistencias, df                     |
-| Permisos         | permisos, permiso, dp                         |
-| Descanso Laboral | descanso laboral, descanso, dl                |
-| Vacaciones       | vacaciones, vacac, dv                         |
 
 ## Consideraciones Tecnicas
 
@@ -596,32 +531,29 @@ tareos (1) ----> (N) tareo_empleados
 - Indices Tareos: Optimizacion para consultas por periodo y ubicacion
 - Indices Bancarios: Optimizacion para consultas de nomina
 - Indices por Tipo: Optimizacion para consultas por tipo de empleado
+- Consultas de Salarios: Optimizadas para obtener solo salarios vigentes
 - Particionamiento: Considerar particionamiento por mes_anio para tareos grandes
 
-## Guia de Migracion v3.2 -> v3.3
+## Guia de Migracion v3.3 -> v3.4
 
 ### Cambios Estructurales
 
-| Cambio                       | Tipo         | Impacto | Accion                            |
-| ---------------------------- | ------------ | ------- | --------------------------------- |
-| tipos_empleado               | TABLA NUEVA  | Alto    | Crear tabla catalogo              |
-| tipo_empleado_id             | CAMPO NUEVO  | Alto    | Agregar FK en informacion_laboral |
-| idx_tipos_empleado_nombre    | INDICE NUEVO | Bajo    | Crear indice unico                |
-| idx_info_laboral_tipo        | INDICE NUEVO | Bajo    | Crear indice                      |
-| idx_info_laboral_tipo_estado | INDICE NUEVO | Bajo    | Crear indice compuesto            |
-| relacion laboral-tipo        | RELACION N:1 | Medio   | Agregar FK sin CASCADE            |
+| Cambio              | Tipo        | Impacto | Accion                        |
+| ------------------- | ----------- | ------- | ----------------------------- |
+| fondo_inversion_spp | CAMPO NUEVO | Bajo    | Agregar en fondos_pension     |
+| banco_cts           | CAMPO NUEVO | Medio   | Agregar en informacion_bancaria |
+| cuenta_cts          | CAMPO NUEVO | Medio   | Agregar en informacion_bancaria |
+| cci_cts             | CAMPO NUEVO | Medio   | Agregar en informacion_bancaria |
 
 ### Script de Migracion
 
-Para migrar de v3.2 a v3.3, ejecutar las siguientes acciones:
+Para migrar de v3.3 a v3.4, ejecutar las siguientes acciones:
 
-1. Crear tabla tipos_empleado con datos predefinidos
-2. Agregar campo tipo_empleado_id en informacion_laboral
-3. Insertar tipos predefinidos (OPERATIVO, ADMINISTRATIVO, CESADO)
-4. Actualizar registros existentes con tipo apropiado
-5. Agregar relacion FK a tipos_empleado
-6. Crear indices para tipo y tipo-estado
-7. Verificar integridad referencial
+1. Agregar campo fondo_inversion_spp en tabla fondos_pension
+2. Agregar campos banco_cts, cuenta_cts, cci_cts en tabla informacion_bancaria
+3. Actualizar servicios de exportacion Excel con nuevos campos
+4. Actualizar servicios de actualizacion masiva con nuevos campos
+5. Verificar integridad referencial
 
 ### Comandos de Migracion
 
@@ -629,76 +561,66 @@ Para migrar de v3.2 a v3.3, ejecutar las siguientes acciones:
 cd backend
 yarn db:generate
 yarn db:migrate
-yarn db:seed
 ```
 
 ### Validaciones Post-Migracion
 
-- Verificar existencia de 13 tablas totales
-- Confirmar tabla tipos_empleado creada con 3 registros
-- Validar campo tipo_empleado_id en informacion_laboral
-- Verificar indices en tabla tipos_empleado
-- Verificar relacion N:1 con tipos_empleado
+- Verificar campos nuevos en fondos_pension
+- Verificar campos nuevos en informacion_bancaria
+- Validar exportacion Excel con nuevas columnas
+- Validar actualizacion masiva con nuevos campos
 - Probar endpoints API actualizados
-- Confirmar datos de prueba con tipos asignados
-- Validar consultas por tipo de empleado
+- Confirmar datos de prueba procesados correctamente
 
 ## Resumen
 
-### Especificacion Completa v3.3
+### Especificacion Completa v3.4
 
-Este documento proporciona la especificacion tecnica actualizada para implementar la base de datos del Sistema ERP de Recursos Humanos con el modulo de procesamiento automatico de tareos, gestion de informacion bancaria, y clasificacion por tipo de empleado, incluyendo:
+Este documento proporciona la especificacion tecnica actualizada para implementar la base de datos del Sistema ERP de Recursos Humanos con el modulo de procesamiento automatico de tareos, gestion completa de informacion bancaria con CTS, sistema de pensiones SPP completo, datos salariales integrados en matriz personal, y clasificacion por tipo de empleado, incluyendo:
 
 - 13 tablas principales con definiciones actualizadas
-- 75+ campos especializados para gestion de RRHH, tareos, datos bancarios y clasificacion
+- 80+ campos especializados para gestion de RRHH, tareos, datos bancarios, salarios y clasificacion
 - 35+ indices optimizados para performance
 - 11 relaciones de integridad referencial
+- Sistema completo de informacion bancaria (haberes y CTS)
+- Sistema completo de fondos de pension con F.I SPP
+- Integracion de datos salariales en matriz personal
 - Procesamiento automatico de archivos XLSX desde Google Drive
+- Actualizacion masiva con deteccion de cambios en todos los campos
 - Deteccion inteligente de estructura de tareos
 - Mapeo automatico de columnas de empleados
-- Validacion completa de datos laborales
-- Gestion de informacion bancaria para nomina
-- Clasificacion de empleados por tipo operativo
+- Validacion completa de datos laborales, salariales y bancarios
 
-### Cumplimiento de Requerimientos v3.3
+### Cumplimiento de Requerimientos v3.4
 
-La especificacion v3.3 cumple con todos los requerimientos del sistema ERP:
+La especificacion v3.4 cumple con todos los requerimientos del sistema ERP:
 
 - Gestion completa de recursos humanos con campos adicionales
-- Clasificacion de empleados por tipo (OPERATIVO, ADMINISTRATIVO, CESADO)
-- Consultas optimizadas por tipo de empleado
+- Clasificacion de empleados por tipo
+- Sistema completo de informacion bancaria para haberes y CTS
+- Sistema completo de fondos de pension con todos los campos SPP
+- Integracion de datos salariales en exportaciones
 - Procesamiento automatico de tareos desde Google Drive
+- Actualizacion masiva con soporte para todos los campos
 - Conversion automatica XLSX a datos estructurados
 - Deteccion inteligente de columnas y empleados
-- Validacion de datos laborales y conceptos
+- Validacion de datos laborales, salariales, pensiones y bancarios
 - Integracion con empleados existentes
-- Auditoria completa de procesamiento
-- Escalabilidad para volumenes grandes de tareos
+- Auditoria completa de procesamiento y cambios
+- Escalabilidad para volumenes grandes de datos
 - Integridad de datos garantizada
 - APIs REST optimizadas para consultas
-- Flexibilidad en tipos de datos para documentacion
-- Gestion de datos bancarios para procesamiento de nomina
-- Control de descuentos judiciales
-- Soporte para multiples bancos y cuentas
-- Separacion clara entre personal operativo y administrativo
-
-### Modulo Tipos de Empleado - Funcionalidades
-
-- Catalogo predefinido de tipos
-- Relacion N:1 con informacion laboral
-- Facilita reportes por tipo de personal
-- Optimizacion de consultas con indices
-- Soporte para futuras expansiones
-- Clasificacion clara: Operativo vs Administrativo vs Cesado
-- Integridad referencial sin CASCADE
-- Auditoria de cambios
-- Estado activo/inactivo para tipos
+- Separacion clara entre cuentas de haberes y CTS
+- Soporte para multiples bancos y tipos de cuenta
 
 ---
 
-**Documento tecnico v3.3 listo para implementacion**  
+**Documento tecnico v3.4 listo para implementacion**  
 _Base de datos optimizada para PostgreSQL 15.x con Prisma ORM_  
 _Incluye modulo completo de procesamiento automatico de tareos_  
-_Incluye tabla de informacion bancaria para gestion de nomina_  
-_Incluye tabla de tipos de empleado para clasificacion operativa_  
-_Version 3.3 - Actualizada con clasificacion de tipos de empleado_
+_Incluye sistema completo de informacion bancaria con CTS_  
+_Incluye sistema completo de fondos de pension con F.I SPP_  
+_Incluye integracion de datos salariales en matriz personal_  
+_Version 3.4 - Actualizada con campos bancarios CTS y F.I SPP_
+```
+
