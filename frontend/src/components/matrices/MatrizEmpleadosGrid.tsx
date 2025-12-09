@@ -2,7 +2,7 @@
 
 import { useMemo, useCallback, useRef, useState } from 'react';
 import { AgGridReact } from 'ag-grid-react';
-import { ColDef, ModuleRegistry, AllCommunityModule } from 'ag-grid-community';
+import { ColDef, ModuleRegistry, AllCommunityModule, ValueFormatterParams } from 'ag-grid-community';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { RefreshCw, Download, Upload, Loader2 } from 'lucide-react';
@@ -39,6 +39,28 @@ const BooleanCellRenderer = ({ value }: { value: string | boolean }) => {
 			/>
 		</div>
 	);
+};
+
+const CurrencyFormatter = (params: ValueFormatterParams) => {
+	if (params.value === null || params.value === undefined || params.value === '') {
+		return '-';
+	}
+	const numValue = typeof params.value === 'string' ? parseFloat(params.value) : params.value;
+	if (isNaN(numValue)) {
+		return params.value;
+	}
+	return `S/ ${numValue.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+};
+
+const PercentageFormatter = (params: ValueFormatterParams) => {
+	if (params.value === null || params.value === undefined || params.value === '') {
+		return '-';
+	}
+	const numValue = typeof params.value === 'string' ? parseFloat(params.value) : params.value;
+	if (isNaN(numValue)) {
+		return params.value;
+	}
+	return `${numValue.toFixed(2)}%`;
 };
 
 interface MatrizEmpleadosGridProps {
@@ -168,6 +190,87 @@ export function MatrizEmpleadosGrid({
 						field: 'movil',
 						headerName: 'Movil',
 						width: 120,
+					},
+				],
+			},
+			{
+				headerName: 'INFORMACION SALARIAL',
+				children: [
+					{
+						field: 'remuneracion_basico',
+						headerName: 'Remuneracion Basico',
+						width: 160,
+						type: 'numericColumn',
+						valueFormatter: CurrencyFormatter,
+					},
+					{
+						field: 'asignacion_familiar',
+						headerName: 'Asignacion Familiar',
+						width: 160,
+						type: 'numericColumn',
+						valueFormatter: CurrencyFormatter,
+					},
+				],
+			},
+			{
+				headerName: 'FONDOS DE PENSION',
+				children: [
+					{
+						field: 'afp',
+						headerName: 'AFP',
+						width: 120,
+					},
+					{
+						field: 'scui_spp',
+						headerName: 'SCUI - SPP',
+						width: 140,
+					},
+					{
+						field: 'comision',
+						headerName: 'Comision',
+						width: 110,
+						type: 'numericColumn',
+						valueFormatter: PercentageFormatter,
+					},
+					{
+						field: 'fi_spp',
+						headerName: 'F.I SPP',
+						width: 100,
+					},
+				],
+			},
+			{
+				headerName: 'INFORMACION BANCARIA',
+				children: [
+					{
+						field: 'banco_cuenta_haberes',
+						headerName: 'Banco Cuenta Haberes',
+						width: 170,
+					},
+					{
+						field: 'cuenta_haberes',
+						headerName: 'Cuenta Haberes',
+						width: 160,
+					},
+					{
+						field: 'cci_cuenta_haberes',
+						headerName: 'CCI Cuenta Haberes',
+						width: 180,
+					},
+					{
+						field: 'banco_cts',
+						headerName: 'Banco CTS',
+						width: 130,
+					},
+					{
+						field: 'cuenta_cts',
+						headerName: 'Cuenta CTS',
+						width: 160,
+					},
+					{
+						field: 'cci_cts',
+						headerName: 'CCI CTS',
+						width: 180,
 					},
 				],
 			},
@@ -307,25 +410,25 @@ export function MatrizEmpleadosGrid({
 				children: [
 					{
 						field: '0_3',
-						headerName: '0-3 años',
+						headerName: '0-3 anos',
 						width: 80,
 						type: 'numericColumn',
 					},
 					{
 						field: '3_6',
-						headerName: '3-6 años',
+						headerName: '3-6 anos',
 						width: 80,
 						type: 'numericColumn',
 					},
 					{
 						field: '6_9',
-						headerName: '6-9 años',
+						headerName: '6-9 anos',
 						width: 80,
 						type: 'numericColumn',
 					},
 					{
 						field: '9_12',
-						headerName: '9-12 años',
+						headerName: '9-12 anos',
 						width: 80,
 						type: 'numericColumn',
 					},

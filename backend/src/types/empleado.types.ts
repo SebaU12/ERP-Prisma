@@ -72,6 +72,7 @@ export interface EmpleadoCompleto {
     fecha_ingreso: Date;
     fecha_ingreso_planilla: Date;
     estado: string;
+    fecha_ceses?: Date | null;
   };
   contacto?: {
     direccion: string;
@@ -118,10 +119,44 @@ export interface EmpleadoCompleto {
     fecha_actualizacion: Date;
     observaciones: string | null;
   };
+  salarios?: Array<{
+    id: number;
+    sueldo_basico: number;
+    asignacion_familiar: number;
+    bonificacion_especial: number;
+    horas_extra_autorizadas: number;
+    tarifa_hora_extra: number | null;
+    bonificacion_movilidad: number;
+    bonificacion_alimentacion: number;
+    otros_ingresos: number;
+    descuento_tardanzas: number;
+    descuento_faltas: number;
+    prestamos_empresa: number;
+    otros_descuentos: number;
+    fecha_vigencia_desde: Date;
+    fecha_vigencia_hasta: Date | null;
+    estado: string;
+  }>;
+  fondos_pension?: {
+    id: number;
+    tipo_pension: string;
+    afp_nombre: string | null;
+    numero_cuspp: string | null;
+    fecha_afiliacion: Date | null;
+    comision_porcentaje: number | null;
+    seguro_porcentaje: number | null;
+    fondo_tipo: string | null;
+    fondo_inversion_spp: string | null;
+    aporte_voluntario: number;
+    estado: string;
+  };
   informacion_bancaria?: {
     banco: string;
     numero_cuenta: string;
     cci: string;
+    banco_cts: string | null;
+    cuenta_cts: string | null;
+    cci_cts: string | null;
     descuento_judicial: number | null;
     estado: string;
   };
