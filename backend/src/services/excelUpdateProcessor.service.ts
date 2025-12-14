@@ -17,6 +17,7 @@ export interface ResultadoProcesamientoExcel {
 export class ExcelUpdateProcessorService {
   
   private static readonly FILA_INICIO_DATOS = 7;
+  private static readonly FILA_ENCABEZADOS = 6;
   
   private static readonly COLUMNAS_BASICAS = {
     'B': 'estado',
@@ -107,6 +108,8 @@ export class ExcelUpdateProcessorService {
       let totalFilas = 0;
       let filasValidas = 0;
 
+      console.log(`Procesando archivo Excel: ${range.e.r - this.FILA_INICIO_DATOS + 1} filas de datos`);
+
       for (let row = this.FILA_INICIO_DATOS; row <= range.e.r; row++) {
         totalFilas++;
         
@@ -130,6 +133,8 @@ export class ExcelUpdateProcessorService {
           errores.push(`Fila ${row}: Error al procesar - ${error instanceof Error ? error.message : 'Error desconocido'}`);
         }
       }
+
+      console.log(`Procesamiento completado: ${filasValidas} empleados validos de ${totalFilas} filas`);
 
       if (empleados.length === 0) {
         return {
@@ -181,168 +186,181 @@ export class ExcelUpdateProcessorService {
       }
     });
 
-    const colVencimiento = this.obtenerColumnaVencimiento(worksheet);
-    if (colVencimiento) {
-      const cellVenc = worksheet[`${colVencimiento}${row}`];
-      if (cellVenc && cellVenc.v) {
+    const estructuraDinamica = this.detectarEstructuraDinamica(worksheet);
+    
+    if (estructuraDinamica.vencimientoContrato) {
+      const cellVenc = worksheet[`${estructuraDinamica.vencimientoContrato}${row}`];
+      if (cellVenc && cellVenc.v !== undefined && cellVenc.v !== null && cellVenc.v !== '') {
         empleado.vencimiento_contrato = String(cellVenc.v).trim();
       }
     }
 
-    const primeraColumnaContrato = this.obtenerPrimeraColumnaContrato(worksheet);
-    if (primeraColumnaContrato) {
-      const maxContratos = 17;
-      let colIndex = this.columnaToIndex(primeraColumnaContrato);
+    if (estructuraDinamica.primerContrato) {
+      let colIndex = this.columnaToIndex(estructuraDinamica.primerContrato);
       
-      for (let i = 1; i <= maxContratos; i++) {
+      for (let i = 1; i <= 17; i++) {
         const colLetter = this.indexToColumna(colIndex);
         const cellContrato = worksheet[`${colLetter}${row}`];
+        
         if (cellContrato && cellContrato.v !== undefined && cellContrato.v !== null && cellContrato.v !== '') {
           empleado[`contrato_${i}`] = String(cellContrato.v).trim();
+        } else {
+          empleado[`contrato_${i}`] = null;
         }
         colIndex++;
       }
 
-      const colObservacion = this.indexToColumna(colIndex);
-      const cellObs = worksheet[`${colObservacion}${row}`];
-      if (cellObs && cellObs.v) {
-        empleado.observacion = String(cellObs.v).trim();
+      if (estructuraDinamica.observacion) {
+        const cellObs = worksheet[`${estructuraDinamica.observacion}${row}`];
+        if (cellObs && cellObs.v !== undefined && cellObs.v !== null && cellObs.v !== '') {
+          empleado.observacion = String(cellObs.v).trim();
+        } else {
+          empleado.observacion = null;
+        }
       }
-      colIndex++;
+    }
 
-      if (tipoMatriz === 'OPERATIVO' || tipoMatriz === 'ADMINISTRATIVO') {
+    if (tipoMatriz === 'OPERATIVO' || tipoMatriz === 'ADMINISTRATIVO') {
+      if (estructuraDinamica.hijos) {
         const rangosHijos = ['0_3', '3_6', '6_9', '9_12'];
+        let colIndex = this.columnaToIndex(estructuraDinamica.hijos);
+        
         rangosHijos.forEach(rango => {
-          const colHijo = this.indexToColumna(colIndex);
-          const cellHijo = worksheet[`${colHijo}${row}`];
+          const colLetter = this.indexToColumna(colIndex);
+          const cellHijo = worksheet[`${colLetter}${row}`];
+          
           if (cellHijo && cellHijo.v !== undefined && cellHijo.v !== null) {
             const valor = this.extraerNumero(cellHijo.v);
             empleado[rango] = valor !== null ? valor : 0;
+          } else {
+            empleado[rango] = 0;
           }
           colIndex++;
         });
-      } else if (tipoMatriz === 'CESADO') {
-        const colFechaCeses = this.indexToColumna(colIndex);
-        const cellCeses = worksheet[`${colFechaCeses}${row}`];
-        if (cellCeses && cellCeses.v) {
+      }
+    } else if (tipoMatriz === 'CESADO') {
+      if (estructuraDinamica.fechaCeses) {
+        const cellCeses = worksheet[`${estructuraDinamica.fechaCeses}${row}`];
+        if (cellCeses && cellCeses.v !== undefined && cellCeses.v !== null && cellCeses.v !== '') {
           empleado.fecha_ceses = String(cellCeses.v).trim();
+        } else {
+          empleado.fecha_ceses = null;
         }
-        colIndex++;
       }
+    }
 
-      const columnasSalarios = this.obtenerColumnaSalarios(worksheet);
-      if (columnasSalarios.inicio !== null && Object.keys(columnasSalarios.columnas).length > 0) {
-        Object.entries(columnasSalarios.columnas).forEach(([col, campo]) => {
-          const cell = worksheet[`${col}${row}`];
-          if (cell && cell.v !== undefined && cell.v !== null && cell.v !== '') {
-            empleado[campo] = String(cell.v).trim();
-          } else {
-            empleado[campo] = null;
-          }
-        });
-      }
+    if (estructuraDinamica.salarios && Object.keys(estructuraDinamica.salarios).length > 0) {
+      Object.entries(estructuraDinamica.salarios).forEach(([col, campo]) => {
+        const cell = worksheet[`${col}${row}`];
+        if (cell && cell.v !== undefined && cell.v !== null && cell.v !== '') {
+          empleado[campo] = String(cell.v).trim();
+        } else {
+          empleado[campo] = null;
+        }
+      });
     }
 
     return empleado as EmpleadoActualizacion;
   }
 
-  private static obtenerColumnaVencimiento(worksheet: XLSX.WorkSheet): string | null {
-    if (!worksheet['!ref']) return null;
-    const range = XLSX.utils.decode_range(worksheet['!ref']);
-    
-    for (let col = range.s.c; col <= range.e.c; col++) {
-      const cellAddress = XLSX.utils.encode_cell({ r: 5, c: col });
-      const cell = worksheet[cellAddress];
-      
-      if (cell && cell.v) {
-        const valor = String(cell.v).toLowerCase().trim();
-        if (valor.includes('vencimiento') && valor.includes('contrato')) {
-          return XLSX.utils.encode_col(col);
-        }
-      }
+  private static detectarEstructuraDinamica(worksheet: XLSX.WorkSheet): {
+    vencimientoContrato: string | null;
+    primerContrato: string | null;
+    observacion: string | null;
+    hijos: string | null;
+    fechaCeses: string | null;
+    salarios: Record<string, string>;
+  } {
+    if (!worksheet['!ref']) {
+      return {
+        vencimientoContrato: null,
+        primerContrato: null,
+        observacion: null,
+        hijos: null,
+        fechaCeses: null,
+        salarios: {}
+      };
     }
-    
-    return null;
-  }
 
-  private static obtenerPrimeraColumnaContrato(worksheet: XLSX.WorkSheet): string | null {
-    if (!worksheet['!ref']) return null;
     const range = XLSX.utils.decode_range(worksheet['!ref']);
-    
-    for (let col = range.s.c; col <= range.e.c; col++) {
-      const cellAddress = XLSX.utils.encode_cell({ r: 5, c: col });
-      const cell = worksheet[cellAddress];
-      
-      if (cell && cell.v) {
-        const valor = String(cell.v).toLowerCase().trim();
-        if (valor.includes('1') && valor.includes('contrato')) {
-          return XLSX.utils.encode_col(col);
-        }
-      }
-    }
-    
-    return null;
-  }
+    let vencimientoContrato: string | null = null;
+    let primerContrato: string | null = null;
+    let observacion: string | null = null;
+    let hijos: string | null = null;
+    let fechaCeses: string | null = null;
+    const salarios: Record<string, string> = {};
 
-  private static obtenerColumnaSalarios(worksheet: XLSX.WorkSheet): { inicio: number | null, columnas: Record<string, string> } {
-    if (!worksheet['!ref']) return { inicio: null, columnas: {} };
-    const range = XLSX.utils.decode_range(worksheet['!ref']);
-    
-    const columnasSalarios: Record<string, string> = {};
-    let primeraColumnaIndex: number | null = null;
-    
     for (let col = range.s.c; col <= range.e.c; col++) {
-      const cellAddress = XLSX.utils.encode_cell({ r: 5, c: col });
+      const cellAddress = XLSX.utils.encode_cell({ r: this.FILA_ENCABEZADOS, c: col });
       const cell = worksheet[cellAddress];
       
-      if (cell && cell.v) {
-        const valor = String(cell.v).toLowerCase().trim();
-        const colLetter = XLSX.utils.encode_col(col);
-        
-        if ((valor.includes('remuneracion') && valor.includes('basico')) || 
-            (valor.includes('remuneracion') && !valor.includes('asignacion'))) {
-          columnasSalarios[colLetter] = 'remuneracion_basico';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor.includes('asignacion') && valor.includes('familiar')) {
-          columnasSalarios[colLetter] = 'asignacion_familiar';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor === 'afp' || (valor.includes('afp') && !valor.includes('scui'))) {
-          columnasSalarios[colLetter] = 'afp';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor.includes('scui') || (valor.includes('spp') && !valor.includes('f.i'))) {
-          columnasSalarios[colLetter] = 'scui_spp';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor.includes('comision') && !valor.includes('banco')) {
-          columnasSalarios[colLetter] = 'comision';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor.includes('f.i') || (valor.includes('fondo') && valor.includes('inversion'))) {
-          columnasSalarios[colLetter] = 'fi_spp';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor.includes('banco') && valor.includes('haberes') && !valor.includes('cuenta') && !valor.includes('cci')) {
-          columnasSalarios[colLetter] = 'banco_cuenta_haberes';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor.includes('cuenta') && valor.includes('haberes') && !valor.includes('cci') && !valor.includes('banco')) {
-          columnasSalarios[colLetter] = 'cuenta_haberes';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor.includes('cci') && valor.includes('haberes')) {
-          columnasSalarios[colLetter] = 'cci_cuenta_haberes';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor.includes('banco') && valor.includes('cts') && !valor.includes('cuenta') && !valor.includes('cci')) {
-          columnasSalarios[colLetter] = 'banco_cts';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor.includes('cuenta') && valor.includes('cts') && !valor.includes('cci') && !valor.includes('banco')) {
-          columnasSalarios[colLetter] = 'cuenta_cts';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        } else if (valor.includes('cci') && valor.includes('cts')) {
-          columnasSalarios[colLetter] = 'cci_cts';
-          if (primeraColumnaIndex === null) primeraColumnaIndex = col;
-        }
+      if (!cell || !cell.v) continue;
+      
+      const valor = String(cell.v).toLowerCase().trim();
+      const colLetter = XLSX.utils.encode_col(col);
+      
+      if (valor.includes('vencimiento') && valor.includes('contrato')) {
+        vencimientoContrato = colLetter;
+        console.log(`Columna VENCIMIENTO encontrada: ${colLetter}`);
+      } else if (valor === '1 contrato' || (valor.includes('1') && valor.includes('contrato'))) {
+        primerContrato = colLetter;
+        console.log(`Columna PRIMER CONTRATO encontrada: ${colLetter}`);
+      } else if (valor === 'observacion') {
+        observacion = colLetter;
+        console.log(`Columna OBSERVACION encontrada: ${colLetter}`);
+      } else if (valor === '0-3') {
+        hijos = colLetter;
+        console.log(`Columna HIJOS (0-3) encontrada: ${colLetter}`);
+      } else if (valor === 'fecha ceses') {
+        fechaCeses = colLetter;
+        console.log(`Columna FECHA CESES encontrada: ${colLetter}`);
+      } else if ((valor.includes('remuneracion') && valor.includes('basico')) || 
+                 (valor.includes('remuneracion') && !valor.includes('asignacion'))) {
+        salarios[colLetter] = 'remuneracion_basico';
+        console.log(`Columna REMUNERACION BASICO encontrada: ${colLetter}`);
+      } else if (valor.includes('asignacion') && valor.includes('familiar')) {
+        salarios[colLetter] = 'asignacion_familiar';
+        console.log(`Columna ASIGNACION FAMILIAR encontrada: ${colLetter}`);
+      } else if (valor === 'afp' || (valor.includes('afp') && !valor.includes('scui'))) {
+        salarios[colLetter] = 'afp';
+        console.log(`Columna AFP encontrada: ${colLetter}`);
+      } else if (valor.includes('scui') || (valor.includes('spp') && !valor.includes('f.i') && !valor.includes('fi'))) {
+        salarios[colLetter] = 'scui_spp';
+        console.log(`Columna SCUI-SPP encontrada: ${colLetter}`);
+      } else if (valor.includes('comision') && !valor.includes('banco')) {
+        salarios[colLetter] = 'comision';
+        console.log(`Columna COMISION encontrada: ${colLetter}`);
+      } else if (valor.includes('f.i') && valor.includes('spp')) {
+        salarios[colLetter] = 'fi_spp';
+        console.log(`Columna F.I SPP encontrada: ${colLetter}`);
+      } else if (valor.includes('banco') && valor.includes('haberes') && !valor.includes('cuenta') && !valor.includes('cci')) {
+        salarios[colLetter] = 'banco_cuenta_haberes';
+        console.log(`Columna BANCO HABERES encontrada: ${colLetter}`);
+      } else if (valor.includes('cuenta') && valor.includes('haberes') && !valor.includes('cci') && !valor.includes('banco')) {
+        salarios[colLetter] = 'cuenta_haberes';
+        console.log(`Columna CUENTA HABERES encontrada: ${colLetter}`);
+      } else if (valor.includes('cci') && valor.includes('haberes')) {
+        salarios[colLetter] = 'cci_cuenta_haberes';
+        console.log(`Columna CCI HABERES encontrada: ${colLetter}`);
+      } else if (valor.includes('banco') && valor.includes('cts') && !valor.includes('cuenta') && !valor.includes('cci')) {
+        salarios[colLetter] = 'banco_cts';
+        console.log(`Columna BANCO CTS encontrada: ${colLetter}`);
+      } else if (valor.includes('cuenta') && valor.includes('cts') && !valor.includes('cci') && !valor.includes('banco')) {
+        salarios[colLetter] = 'cuenta_cts';
+        console.log(`Columna CUENTA CTS encontrada: ${colLetter}`);
+      } else if (valor.includes('cci') && valor.includes('cts')) {
+        salarios[colLetter] = 'cci_cts';
+        console.log(`Columna CCI CTS encontrada: ${colLetter}`);
       }
     }
-    
+
     return {
-      inicio: primeraColumnaIndex,
-      columnas: columnasSalarios
+      vencimientoContrato,
+      primerContrato,
+      observacion,
+      hijos,
+      fechaCeses,
+      salarios
     };
   }
 
@@ -368,6 +386,16 @@ export class ExcelUpdateProcessorService {
     if (campo === 'sexo') {
       const sexoUpper = valorStr.toUpperCase();
       return sexoUpper === 'M' || sexoUpper === 'F' ? sexoUpper : null;
+    }
+
+    if (campo === 'f_16_ficha_registral' || campo === 'decl_jurada_domicilio' || 
+        campo === 'curriculum_vitae' || campo === 'alta_sunat' || 
+        campo === 'dni_hijos' || campo === 'anexo_ii_contrato') {
+      const valorUpper = valorStr.toUpperCase();
+      if (valorUpper === 'X' || valorUpper === 'SI' || valorUpper === 'SÍ' || valorUpper === 'YES') {
+        return 'X';
+      }
+      return valorStr || null;
     }
 
     return valorStr || null;

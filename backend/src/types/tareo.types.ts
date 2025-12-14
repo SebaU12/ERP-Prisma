@@ -63,6 +63,20 @@ export interface TareoEmpleado {
   updated_at: Date;
 }
 
+export interface CarpetaMesInfo {
+  nombre: string;
+  drive_id: string;
+  mes: number;
+  anio: number;
+  patron_detectado: string;
+  mes_anio: string;
+}
+
+export interface FiltrosMes {
+  mes?: number | undefined;
+  anio?: number | undefined;
+}
+
 export interface ArchivoTareoInfo {
   nombre: string;
   ubicacion: string;
@@ -85,6 +99,8 @@ export interface PatronNombre {
 export interface ProcesamientoArchivoRequest {
   drive_id: string;
   forzar_reproceso?: boolean | undefined;
+  mes?: number | undefined;
+  anio?: number | undefined;
 }
 
 export interface ProcesamientoArchivoResult {
@@ -161,8 +177,24 @@ export interface ResumenProcesamientoMasivo {
 }
 
 export interface FiltrosProcesamiento {
+  mes?: number | undefined;
+  anio?: number | undefined;
   mes_anio?: string | undefined;
   ubicaciones?: string[] | undefined;
   solo_pendientes?: boolean | undefined;
   incluir_errores?: boolean | undefined;
+}
+
+export interface InfoMesAnio {
+  mes: number;
+  anio: number;
+  mes_anio: string;
+  nombre_mes: string;
+}
+
+export interface ResultadoBusquedaCarpeta {
+  encontrada: boolean;
+  carpeta_info?: CarpetaMesInfo | undefined;
+  carpetas_disponibles?: CarpetaMesInfo[] | undefined;
+  mensaje: string;
 }

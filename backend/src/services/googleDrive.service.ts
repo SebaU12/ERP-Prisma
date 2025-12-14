@@ -1,6 +1,8 @@
 import { google } from 'googleapis';
 import fs from 'fs';
 import path from 'path';
+import { TareoUtils } from '../utils/tareoUtils';
+import type { CarpetaMesInfo } from '../types/tareo.types';
 
 export interface DriveArchivo {
   id: string;
@@ -177,6 +179,143 @@ export class GoogleDriveService {
       console.error('Error al listar archivos de Google Drive:', error);
       const err = error as any;
       throw new Error(`Error al acceder a Google Drive: ${err instanceof Error ? err.message : 'Error desconocido'}`);
+    }
+  }
+
+  async listarSubcarpetas(folderId: string): Promise<CarpetaMesInfo[]> {
+    try {
+      if (!this.isInitialized) {
+        console.log('Inicializando para listar subcarpetas...');
+        this.initializeAuth();
+      }
+
+      await this.auth.getClient();
+
+      console.log(`Listando subcarpetas de: ${folderId}`);
+
+      const query = `'${folderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+
+      const response = await this.drive.files.list({
+        q: query,
+        pageSize: 100,
+        fields: 'files(id, name, mimeType, modifiedTime)',
+        orderBy: 'name'
+      });
+
+      const carpetas: CarpetaMesInfo[] = [];
+
+      for (const folder of response.data.files) {
+        const carpetaInfo = TareoUtils.parsearNombreCarpetaMes(folder.name);
+        
+        if (carpetaInfo) {
+          carpetaInfo.drive_id = folder.id;
+          carpetas.push(carpetaInfo);
+          console.log(`Carpeta detectada: ${folder.name} -> Mes: ${carpetaInfo.mes}, Año: ${carpetaInfo.anio}`);
+        } else {
+          console.log(`Carpeta ignorada (no coincide con patron de mes): ${folder.name}`);
+        }
+      }
+
+      console.log(`Total subcarpetas de mes detectadas: ${carpetas.length}`);
+
+      return TareoUtils.ordenarCarpetasPorMesAnio(carpetas);
+    } catch (error: unknown) {
+      console.error('Error al listar subcarpetas:', error);
+      const err = error as any;
+      throw new Error(`Error al listar subcarpetas: ${err instanceof Error ? err.message : 'Error desconocido'}`);
+    }
+  }
+
+  async buscarCarpetaPorMes(
+    folderRaizId: string, 
+    mes: number, 
+    anio: number
+  ): Promise<CarpetaMesInfo | null> {
+    try {
+      console.log(`Buscando carpeta para: Mes ${mes}, Año ${anio} en carpeta ${folderRaizId}`);
+
+      const carpetas = await this.listarSubcarpetas(folderRaizId);
+
+      const carpetaEncontrada = carpetas.find(carpeta => 
+        TareoUtils.compararMesAnio(carpeta, mes, anio)
+      );
+
+      if (carpetaEncontrada) {
+        console.log(`Carpeta encontrada: ${carpetaEncontrada.nombre} (${carpetaEncontrada.drive_id})`);
+        return carpetaEncontrada;
+      }
+
+      console.log(`No se encontro carpeta para mes ${mes}, año ${anio}`);
+      return null;
+    } catch (error: unknown) {
+      console.error('Error al buscar carpeta por mes:', error);
+      const err = error as any;
+      throw new Error(`Error al buscar carpeta: ${err instanceof Error ? err.message : 'Error desconocido'}`);
+    }
+  }
+
+  async obtenerCarpetasMesesDisponibles(folderRaizId: string): Promise<CarpetaMesInfo[]> {
+    try {
+      console.log(`Obteniendo carpetas de meses disponibles en: ${folderRaizId}`);
+
+      const carpetas = await this.listarSubcarpetas(folderRaizId);
+
+      console.log(`Carpetas de meses disponibles: ${carpetas.length}`);
+      
+      if (carpetas.length > 0) {
+        const anios = TareoUtils.obtenerAniosDisponibles(carpetas);
+        console.log(`Años disponibles: ${anios.join(', ')}`);
+      }
+
+      return carpetas;
+    } catch (error: unknown) {
+      console.error('Error al obtener carpetas de meses disponibles:', error);
+      const err = error as any;
+      throw new Error(`Error al obtener meses disponibles: ${err instanceof Error ? err.message : 'Error desconocido'}`);
+    }
+  }
+
+  async listarArchivosPorMes(
+    folderRaizId: string,
+    mes: number,
+    anio: number,
+    patron?: string,
+    maxResults?: number
+  ): Promise<DriveArchivo[]> {
+    try {
+      console.log(`Listando archivos para mes ${mes}, año ${anio}`);
+
+      const carpetaMes = await this.buscarCarpetaPorMes(folderRaizId, mes, anio);
+
+      if (!carpetaMes) {
+        console.log(`No se encontro carpeta para mes ${mes}, año ${anio}. Retornando lista vacia.`);
+        return [];
+      }
+
+      console.log(`Carpeta de mes encontrada: ${carpetaMes.nombre} (${carpetaMes.drive_id})`);
+
+      const options: ListarArchivosOptions = {
+        folderId: carpetaMes.drive_id,
+        incluirCarpetas: false
+      };
+
+      if (patron !== undefined) {
+        options.patron = patron;
+      }
+
+      if (maxResults !== undefined) {
+        options.maxResults = maxResults;
+      }
+
+      const archivos = await this.listarArchivos(options);
+
+      console.log(`Archivos encontrados en carpeta de mes: ${archivos.length}`);
+
+      return archivos;
+    } catch (error: unknown) {
+      console.error('Error al listar archivos por mes:', error);
+      const err = error as any;
+      throw new Error(`Error al listar archivos por mes: ${err instanceof Error ? err.message : 'Error desconocido'}`);
     }
   }
 
@@ -384,6 +523,42 @@ export class GoogleDriveService {
       }
       
       return null;
+    }
+  }
+
+  async obtenerInformacionCarpetaConSubcarpetas(folderId: string): Promise<{
+    id: string;
+    nombre: string;
+    totalArchivos: number;
+    totalSubcarpetas: number;
+    subcarpetasMes: CarpetaMesInfo[];
+  } | null> {
+    try {
+      console.log(`Obteniendo informacion completa de carpeta raiz: ${folderId}`);
+
+      const infoBasica = await this.obtenerInformacionCarpeta(folderId);
+      
+      if (!infoBasica) {
+        return null;
+      }
+
+      const subcarpetas = await this.listarSubcarpetas(folderId);
+
+      console.log(`Carpeta raiz: ${infoBasica.nombre}`);
+      console.log(`Total archivos directos: ${infoBasica.totalArchivos}`);
+      console.log(`Total subcarpetas de mes: ${subcarpetas.length}`);
+
+      return {
+        id: infoBasica.id,
+        nombre: infoBasica.nombre,
+        totalArchivos: infoBasica.totalArchivos,
+        totalSubcarpetas: subcarpetas.length,
+        subcarpetasMes: subcarpetas
+      };
+    } catch (error: unknown) {
+      console.error('Error al obtener informacion completa de carpeta:', error);
+      const err = error as any;
+      throw new Error(`Error al obtener informacion de carpeta: ${err instanceof Error ? err.message : 'Error desconocido'}`);
     }
   }
 }

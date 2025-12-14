@@ -1,0 +1,113 @@
+{
+  "anio": 2025,
+  "feriados": [
+    {
+      "fecha": "2025-01-01",
+      "dia": "Miércoles",
+      "nombre": "Año Nuevo",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-04-18",
+      "dia": "Jueves",
+      "nombre": "Semana Santa",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-04-19",
+      "dia": "Viernes",
+      "nombre": "Semana Santa",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-05-01",
+      "dia": "Jueves",
+      "nombre": "Día del Trabajo",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-05-02",
+      "dia": "Viernes",
+      "nombre": "Día no laborable para el sector público",
+      "solo_sector_publico": true
+    },
+    {
+      "fecha": "2025-06-07",
+      "dia": "Sábado",
+      "nombre": "Batalla de Arica y Día de la Bandera",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-06-29",
+      "dia": "Domingo",
+      "nombre": "San Pedro y San Pablo",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-07-23",
+      "dia": "Miércoles",
+      "nombre": "Día de la Fuerza Aérea del Perú",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-07-28",
+      "dia": "Lunes",
+      "nombre": "Fiestas Patrias",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-07-29",
+      "dia": "Martes",
+      "nombre": "Fiestas Patrias",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-08-06",
+      "dia": "Miércoles",
+      "nombre": "Batalla de Junín",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-08-30",
+      "dia": "Sábado",
+      "nombre": "Santa Rosa de Lima",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-10-08",
+      "dia": "Miércoles",
+      "nombre": "Combate de Angamos",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-11-01",
+      "dia": "Sábado",
+      "nombre": "Día de Todos los Santos",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-12-08",
+      "dia": "Lunes",
+      "nombre": "Inmaculada Concepción",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-12-09",
+      "dia": "Martes",
+      "nombre": "Batalla de Ayacucho",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-12-25",
+      "dia": "Jueves",
+      "nombre": "Navidad",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2025-12-26",
+      "dia": "Viernes",
+      "nombre": "Día no laborable para el sector público",
+      "solo_sector_publico": true
+    }
+  ]
+}

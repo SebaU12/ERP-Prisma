@@ -1,7 +1,15 @@
 import { Request, Response } from 'express';
 import { TareoService } from '../services/tareo.service';
+import { TareoUtils } from '../utils/tareoUtils';
 import type { ApiResponse, ApiErrorResponse } from '../types/api.types';
-import type { TareoConfiguracion, TareoConfiguracionRequest, TareoConfiguracionUpdate, ProcesamientoArchivoResult } from '../types/tareo.types.js';
+import type { 
+  TareoConfiguracion, 
+  TareoConfiguracionRequest, 
+  TareoConfiguracionUpdate, 
+  ProcesamientoArchivoResult,
+  CarpetaMesInfo,
+  FiltrosMes
+} from '../types/tareo.types.js';
 
 export class TareoController {
   
@@ -487,14 +495,65 @@ export class TareoController {
 
   static async detectarArchivosEnDrive(req: Request, res: Response): Promise<void> {
     try {
-      const archivosDetectados = await TareoService.detectarArchivosEnDrive();
+      const mesParam = req.query.mes as string | undefined;
+      const anioParam = req.query.anio as string | undefined;
+
+      const filtros: FiltrosMes = {};
+
+      if (mesParam) {
+        const mes = parseInt(mesParam, 10);
+        const validacionMes = TareoUtils.validarParametrosMes(mes);
+        
+        if (!validacionMes.valido) {
+          const errorResponse: ApiErrorResponse = {
+            success: false,
+            message: validacionMes.error || 'Parametro mes invalido',
+            timestamp: new Date().toISOString()
+          };
+          res.status(400).json(errorResponse);
+          return;
+        }
+        
+        filtros.mes = mes;
+      }
+
+      if (anioParam) {
+        const anio = parseInt(anioParam, 10);
+        const validacionAnio = TareoUtils.validarParametrosMes(undefined, anio);
+        
+        if (!validacionAnio.valido) {
+          const errorResponse: ApiErrorResponse = {
+            success: false,
+            message: validacionAnio.error || 'Parametro anio invalido',
+            timestamp: new Date().toISOString()
+          };
+          res.status(400).json(errorResponse);
+          return;
+        }
+        
+        filtros.anio = anio;
+      }
+
+      const mesAnioActual = TareoUtils.obtenerMesActual();
+      const mesFinal = filtros.mes || mesAnioActual.mes;
+      const anioFinal = filtros.anio || mesAnioActual.anio;
+
+      const archivosDetectados = await TareoService.detectarArchivosEnDrive(
+        Object.keys(filtros).length > 0 ? filtros : undefined
+      );
 
       const response: ApiResponse<any> = {
         success: true,
-        message: `${archivosDetectados.length} archivos de tareo detectados en Google Drive`,
+        message: `${archivosDetectados.length} archivos de tareo detectados para ${TareoUtils.obtenerNombreMes(mesFinal)} ${anioFinal}`,
         data: {
+          mes_solicitado: {
+            mes: mesFinal,
+            anio: anioFinal,
+            nombre_mes: TareoUtils.obtenerNombreMes(mesFinal),
+            mes_anio: TareoUtils.formatearMesAnio(mesFinal, anioFinal)
+          },
           archivos: archivosDetectados,
-          totalDetectados: archivosDetectados.length
+          total_detectados: archivosDetectados.length
         },
         timestamp: new Date().toISOString()
       };
@@ -516,12 +575,63 @@ export class TareoController {
 
   static async identificarArchivosPendientes(req: Request, res: Response): Promise<void> {
     try {
-      const archivosPendientes = await TareoService.identificarArchivosPendientes();
+      const mesParam = req.query.mes as string | undefined;
+      const anioParam = req.query.anio as string | undefined;
+
+      const filtros: FiltrosMes = {};
+
+      if (mesParam) {
+        const mes = parseInt(mesParam, 10);
+        const validacionMes = TareoUtils.validarParametrosMes(mes);
+        
+        if (!validacionMes.valido) {
+          const errorResponse: ApiErrorResponse = {
+            success: false,
+            message: validacionMes.error || 'Parametro mes invalido',
+            timestamp: new Date().toISOString()
+          };
+          res.status(400).json(errorResponse);
+          return;
+        }
+        
+        filtros.mes = mes;
+      }
+
+      if (anioParam) {
+        const anio = parseInt(anioParam, 10);
+        const validacionAnio = TareoUtils.validarParametrosMes(undefined, anio);
+        
+        if (!validacionAnio.valido) {
+          const errorResponse: ApiErrorResponse = {
+            success: false,
+            message: validacionAnio.error || 'Parametro anio invalido',
+            timestamp: new Date().toISOString()
+          };
+          res.status(400).json(errorResponse);
+          return;
+        }
+        
+        filtros.anio = anio;
+      }
+
+      const mesAnioActual = TareoUtils.obtenerMesActual();
+      const mesFinal = filtros.mes || mesAnioActual.mes;
+      const anioFinal = filtros.anio || mesAnioActual.anio;
+
+      const archivosPendientes = await TareoService.identificarArchivosPendientes(
+        Object.keys(filtros).length > 0 ? filtros : undefined
+      );
 
       const response: ApiResponse<any> = {
         success: true,
-        message: `${archivosPendientes.length} archivos pendientes de procesamiento identificados`,
+        message: `${archivosPendientes.length} archivos pendientes identificados para ${TareoUtils.obtenerNombreMes(mesFinal)} ${anioFinal}`,
         data: {
+          mes_solicitado: {
+            mes: mesFinal,
+            anio: anioFinal,
+            nombre_mes: TareoUtils.obtenerNombreMes(mesFinal),
+            mes_anio: TareoUtils.formatearMesAnio(mesFinal, anioFinal)
+          },
           archivos_pendientes: archivosPendientes,
           total_pendientes: archivosPendientes.length,
           ubicaciones_detectadas: [...new Set(archivosPendientes.map(a => a.ubicacion))],
@@ -573,6 +683,134 @@ export class TareoController {
       const errorResponse: ApiErrorResponse = {
         success: false,
         message: 'Error al obtener informacion de carpeta de Drive',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async obtenerMesesDisponibles(req: Request, res: Response): Promise<void> {
+    try {
+      const meses = await TareoService.obtenerMesesDisponibles();
+
+      const mesAnioActual = TareoUtils.obtenerMesActual();
+      const aniosDisponibles = TareoUtils.obtenerAniosDisponibles(meses);
+
+      const response: ApiResponse<{
+        meses_disponibles: CarpetaMesInfo[];
+        total_meses: number;
+        anios_disponibles: number[];
+        mes_actual: typeof mesAnioActual;
+      }> = {
+        success: true,
+        message: `${meses.length} meses disponibles encontrados`,
+        data: {
+          meses_disponibles: meses,
+          total_meses: meses.length,
+          anios_disponibles: aniosDisponibles,
+          mes_actual: mesAnioActual
+        },
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en obtenerMesesDisponibles:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error al obtener meses disponibles',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async buscarCarpetaMes(req: Request, res: Response): Promise<void> {
+    try {
+      const mesParam = req.query.mes as string | undefined;
+      const anioParam = req.query.anio as string | undefined;
+
+      if (!mesParam || !anioParam) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'Los parametros "mes" y "anio" son requeridos',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const mes = parseInt(mesParam, 10);
+      const anio = parseInt(anioParam, 10);
+
+      const validacion = TareoUtils.validarParametrosMes(mes, anio);
+      if (!validacion.valido) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: validacion.error || 'Parametros invalidos',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const resultado = await TareoService.buscarCarpetaMes(mes, anio);
+
+      const response: ApiResponse<typeof resultado> = {
+        success: resultado.encontrada,
+        message: resultado.mensaje,
+        data: resultado,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(resultado.encontrada ? 200 : 404).json(response);
+    } catch (error) {
+      console.error('Error en buscarCarpetaMes:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error al buscar carpeta de mes',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async obtenerInformacionCompleta(req: Request, res: Response): Promise<void> {
+    try {
+      const info = await TareoService.obtenerInformacionCarpetaCompleta();
+
+      if (!info) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'No hay configuracion activa o no se pudo acceder a la carpeta de Drive',
+          timestamp: new Date().toISOString()
+        };
+        res.status(404).json(errorResponse);
+        return;
+      }
+
+      const response: ApiResponse<typeof info> = {
+        success: true,
+        message: 'Informacion completa de tareos obtenida exitosamente',
+        data: info,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en obtenerInformacionCompleta:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error al obtener informacion completa',
         error: process.env.NODE_ENV === 'development' ? error : undefined,
         timestamp: new Date().toISOString()
       };

@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { HolidaysService } from './holidays.service';
 
 export interface EmpleadoTareoData {
   dni?: string | undefined;
@@ -24,6 +25,12 @@ export interface EmpleadoTareoData {
   observaciones?: string | undefined;
   filaOriginal?: number | undefined;
   marcasOriginales?: string[] | undefined;
+  asistenciasPorDia?: Map<number, string> | undefined;
+}
+
+export interface ColumnaDia {
+  columna: number;
+  dia: number;
 }
 
 export interface EstructuraTareo {
@@ -32,7 +39,7 @@ export interface EstructuraTareo {
   columnasDetectadas: { [key: string]: number };
   totalFilas: number;
   mapeoCampos: { [key: string]: string };
-  columnasDiasMes?: number[] | undefined;
+  columnasDiasMes?: ColumnaDia[] | undefined;
 }
 
 export interface ResultadoProcesamiento {
@@ -46,6 +53,8 @@ export interface ResultadoProcesamiento {
     empleadosConErrores: number;
     camposDetectados: string[];
     marcasDetectadas: { [key: string]: number };
+    feriadosDetectados?: number[];
+    empleadosConFeriados?: number;
   } | undefined;
 }
 
@@ -78,7 +87,12 @@ export class XlsxProcessorService {
     'S': 'dias_suspension'
   };
 
-  static async procesarArchivo(buffer: Buffer, nombreArchivo: string): Promise<ResultadoProcesamiento> {
+  static async procesarArchivo(
+    buffer: Buffer, 
+    nombreArchivo: string,
+    mes?: number,
+    anio?: number
+  ): Promise<ResultadoProcesamiento> {
     try {
       console.log(`Iniciando procesamiento de archivo: ${nombreArchivo}`);
       console.log(`Tamaño del buffer: ${buffer.length} bytes`);
@@ -99,14 +113,34 @@ export class XlsxProcessorService {
 
       console.log(`Hojas encontradas: ${workbook.SheetNames.join(', ')}`);
 
+      let diasFeriados: number[] = [];
+      if (mes !== undefined && anio !== undefined) {
+        console.log(`\n=== CONSULTANDO FERIADOS ===`);
+        console.log(`Mes solicitado: ${mes}`);
+        console.log(`Año solicitado: ${anio}`);
+        diasFeriados = await HolidaysService.obtenerDiasFeriadosDelMes(mes, anio);
+        console.log(`Feriados obtenidos del servicio: [${diasFeriados.join(', ')}]`);
+        console.log(`Total de feriados: ${diasFeriados.length}`);
+        console.log(`=== FIN CONSULTA FERIADOS ===\n`);
+      } else {
+        console.log(`\n!!! ADVERTENCIA: No se proporcionaron mes/año para consultar feriados !!!`);
+        console.log(`mes: ${mes}, anio: ${anio}\n`);
+      }
+
       for (const sheetName of workbook.SheetNames) {
         console.log(`\n--- Intentando procesar hoja: ${sheetName} ---`);
-        const resultado = this.procesarHoja(workbook, sheetName);
+        const resultado = await this.procesarHoja(workbook, sheetName, diasFeriados);
         
         if (resultado.success && resultado.empleados && resultado.empleados.length > 0) {
           console.log(`Procesamiento exitoso en hoja: ${sheetName}`);
           console.log(`   - Empleados procesados: ${resultado.empleados.length}`);
           console.log(`   - Campos detectados: ${resultado.estructura?.columnasDetectadas ? Object.keys(resultado.estructura.columnasDetectadas).join(', ') : 'N/A'}`);
+          
+          if (resultado.resumen && diasFeriados.length > 0) {
+            console.log(`   - Feriados detectados: ${diasFeriados.join(', ')}`);
+            console.log(`   - Empleados que trabajaron en feriados: ${resultado.resumen.empleadosConFeriados || 0}`);
+          }
+          
           return resultado;
         } else {
           console.log(`Hoja ${sheetName} no procesable:`, resultado.errores);
@@ -126,7 +160,11 @@ export class XlsxProcessorService {
     }
   }
 
-  private static procesarHoja(workbook: XLSX.WorkBook, sheetName: string): ResultadoProcesamiento {
+  private static async procesarHoja(
+    workbook: XLSX.WorkBook, 
+    sheetName: string,
+    diasFeriados: number[]
+  ): Promise<ResultadoProcesamiento> {
     try {
       console.log(`Procesando hoja: ${sheetName}`);
       
@@ -149,9 +187,10 @@ export class XlsxProcessorService {
 
       console.log(`Estructura detectada:`, estructura);
 
-      const empleados = this.extraerDatosEmpleados(worksheet, estructura);
+      const empleados = this.extraerDatosEmpleados(worksheet, estructura, diasFeriados);
       const errores: string[] = [];
       const marcasDetectadas: { [key: string]: number } = {};
+      let empleadosConFeriados = 0;
 
       const empleadosValidos = empleados.filter(emp => {
         const esValido = this.validarEmpleado(emp);
@@ -165,6 +204,10 @@ export class XlsxProcessorService {
           });
         }
 
+        if (emp.feriados_trabajados && emp.feriados_trabajados > 0) {
+          empleadosConFeriados++;
+        }
+
         return esValido;
       });
 
@@ -175,13 +218,29 @@ export class XlsxProcessorService {
         };
       }
 
-      const resumen = {
+      const resumen: {
+        totalFilasProcesadas: number;
+        empleadosValidos: number;
+        empleadosConErrores: number;
+        camposDetectados: string[];
+        marcasDetectadas: { [key: string]: number };
+        feriadosDetectados?: number[];
+        empleadosConFeriados?: number;
+      } = {
         totalFilasProcesadas: empleados.length,
         empleadosValidos: empleadosValidos.length,
         empleadosConErrores: empleados.length - empleadosValidos.length,
         camposDetectados: Object.keys(estructura.columnasDetectadas),
         marcasDetectadas
       };
+
+      if (diasFeriados.length > 0) {
+        resumen.feriadosDetectados = diasFeriados;
+      }
+
+      if (empleadosConFeriados > 0) {
+        resumen.empleadosConFeriados = empleadosConFeriados;
+      }
 
       console.log(`Resumen procesamiento: ${empleadosValidos.length}/${empleados.length} empleados validos`);
       console.log(`Marcas detectadas:`, marcasDetectadas);
@@ -209,11 +268,11 @@ export class XlsxProcessorService {
 
       let encabezadosEncontrados: { [key: string]: number } = {};
       let filaEncabezados = -1;
-      let columnasDiasMes: number[] = [];
+      let columnasDiasMes: ColumnaDia[] = [];
 
       for (let row = range.s.r; row <= Math.min(range.e.r, range.s.r + 20); row++) {
         const posiblesEncabezados: { [key: string]: number } = {};
-        const posiblesDias: number[] = [];
+        const posiblesDias: ColumnaDia[] = [];
 
         for (let col = range.s.c; col <= range.e.c; col++) {
           const cellAddress = XLSX.utils.encode_cell({ r: row, c: col });
@@ -227,8 +286,14 @@ export class XlsxProcessorService {
               posiblesEncabezados[campoDetectado] = col;
             }
 
-            if (/^\d{1,2}$/.test(valor) && parseInt(valor) >= 1 && parseInt(valor) <= 31) {
-              posiblesDias.push(col);
+            if (/^\d{1,2}$/.test(valor)) {
+              const diaNumero = parseInt(valor);
+              if (diaNumero >= 1 && diaNumero <= 31) {
+                posiblesDias.push({
+                  columna: col,
+                  dia: diaNumero
+                });
+              }
             }
           }
         }
@@ -254,6 +319,7 @@ export class XlsxProcessorService {
 
       console.log(`Encabezados detectados en fila ${filaEncabezados}:`, Object.keys(encabezadosEncontrados));
       console.log(`Columnas de dias detectadas: ${columnasDiasMes.length} columnas`);
+      console.log(`Mapeo de dias: ${columnasDiasMes.map(cd => `Columna ${cd.columna} = Dia ${cd.dia}`).join(', ')}`);
 
       const mapeoCampos: { [key: string]: string } = {};
       Object.keys(encabezadosEncontrados).forEach(campo => {
@@ -308,11 +374,18 @@ export class XlsxProcessorService {
     return null;
   }
 
-  private static extraerDatosEmpleados(worksheet: XLSX.WorkSheet, estructura: EstructuraTareo): EmpleadoTareoData[] {
+  private static extraerDatosEmpleados(
+    worksheet: XLSX.WorkSheet, 
+    estructura: EstructuraTareo,
+    diasFeriados: number[]
+  ): EmpleadoTareoData[] {
     const empleados: EmpleadoTareoData[] = [];
     const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1:Z100');
 
+    console.log(`\n=== INICIO EXTRACCION DE DATOS ===`);
     console.log(`Extrayendo datos desde fila ${estructura.inicioFilaDatos} hasta ${range.e.r}`);
+    console.log(`Feriados a detectar: [${diasFeriados.join(', ')}]`);
+    console.log(`Total de feriados a buscar: ${diasFeriados.length}`);
 
     for (let row = estructura.inicioFilaDatos; row <= range.e.r; row++) {
       const empleado: EmpleadoTareoData = {
@@ -330,7 +403,8 @@ export class XlsxProcessorService {
         dias_suspension: 0,
         feriados_trabajados: 0,
         vueltas: undefined,
-        marcasOriginales: []
+        marcasOriginales: [],
+        asistenciasPorDia: new Map()
       };
 
       let tieneAlgunDato = false;
@@ -349,12 +423,19 @@ export class XlsxProcessorService {
       });
 
       if (estructura.columnasDiasMes && estructura.columnasDiasMes.length > 0) {
-        estructura.columnasDiasMes.forEach(col => {
+        estructura.columnasDiasMes.forEach((columnaDia) => {
+          const dia = columnaDia.dia;
+          const col = columnaDia.columna;
           const cellAddress = XLSX.utils.encode_cell({ r: row, c: col });
           const cell = worksheet[cellAddress];
 
           if (cell && cell.v !== undefined && cell.v !== null && cell.v !== '') {
             const marca = String(cell.v).trim().toUpperCase();
+            
+            if (empleado.asistenciasPorDia) {
+              empleado.asistenciasPorDia.set(dia, marca);
+            }
+
             if (marca && this.MARCAS_ASISTENCIA[marca]) {
               const campoDias = this.MARCAS_ASISTENCIA[marca];
               const valorActual = (empleado as any)[campoDias];
@@ -364,14 +445,67 @@ export class XlsxProcessorService {
             }
           }
         });
+
+        if (diasFeriados.length > 0 && empleado.asistenciasPorDia && empleado.dni) {
+          let feriadosTrabajados = 0;
+          
+          console.log(`\n--- Verificando feriados para empleado ---`);
+          console.log(`DNI: ${empleado.dni}`);
+          console.log(`Fila Excel: ${empleado.filaOriginal}`);
+          console.log(`Total dias registrados: ${empleado.asistenciasPorDia.size}`);
+          console.log(`Dias feriados a verificar: [${diasFeriados.join(', ')}]`);
+          
+          const asistenciasArray = Array.from(empleado.asistenciasPorDia.entries())
+            .sort((a, b) => a[0] - b[0]);
+          console.log(`Mapa de asistencias completo:`);
+          asistenciasArray.forEach(([dia, marca]) => {
+            const esFeriado = diasFeriados.includes(dia);
+            console.log(`  Dia ${dia}: "${marca}" ${esFeriado ? '<<< FERIADO' : ''}`);
+          });
+          
+          for (const diaFeriado of diasFeriados) {
+            const marcaDelDia = empleado.asistenciasPorDia.get(diaFeriado);
+            
+            console.log(`\nVerificando feriado dia ${diaFeriado}:`);
+            console.log(`  - Marca encontrada: "${marcaDelDia}"`);
+            console.log(`  - Tipo de marca: ${typeof marcaDelDia}`);
+            console.log(`  - Es "1": ${marcaDelDia === '1'}`);
+            console.log(`  - Es "2": ${marcaDelDia === '2'}`);
+            
+            if (marcaDelDia === '1' || marcaDelDia === '2') {
+              feriadosTrabajados++;
+              console.log(`  >>> FERIADO TRABAJADO DETECTADO (total acumulado: ${feriadosTrabajados})`);
+            } else {
+              console.log(`  - No se cuenta como feriado trabajado`);
+            }
+          }
+          
+          empleado.feriados_trabajados = feriadosTrabajados;
+          
+          console.log(`\nRESULTADO FINAL para DNI ${empleado.dni}:`);
+          console.log(`  Feriados trabajados: ${feriadosTrabajados}`);
+          console.log(`---\n`);
+        } else {
+          if (empleado.dni) {
+            console.log(`\n!!! ADVERTENCIA: No se verificaron feriados para DNI ${empleado.dni}`);
+            console.log(`  - diasFeriados.length: ${diasFeriados.length}`);
+            console.log(`  - empleado.asistenciasPorDia existe: ${!!empleado.asistenciasPorDia}`);
+            console.log(`  - empleado.dni: ${empleado.dni}\n`);
+          }
+        }
       }
+
+      delete empleado.asistenciasPorDia;
 
       if (tieneAlgunDato && empleado.dni) {
         empleados.push(empleado);
       }
     }
 
+    console.log(`\n=== FIN EXTRACCION DE DATOS ===`);
     console.log(`Extraidos ${empleados.length} registros de empleados`);
+    console.log(`Empleados con feriados trabajados: ${empleados.filter(e => e.feriados_trabajados && e.feriados_trabajados > 0).length}\n`);
+    
     return empleados;
   }
 

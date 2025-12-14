@@ -7,10 +7,15 @@ import type {
   PatronNombre,
   ProcesamientoArchivoResult,
   EmpleadoProcesado,
-  ValidacionEmpleado
+  ValidacionEmpleado,
+  CarpetaMesInfo,
+  FiltrosMes,
+  ResultadoBusquedaCarpeta,
+  InfoMesAnio
 } from '../types/tareo.types.js';
 import { GoogleDriveService, type DriveArchivo } from './googleDrive.service.js';
 import { XlsxProcessorService, type EmpleadoTareoData } from './xlsxProcessor.service.js';
+import { TareoUtils } from '../utils/tareoUtils.js';
 
 const prisma = new PrismaClient({
   log: process.env.NODE_ENV === 'development' ? ['query', 'info', 'warn', 'error'] : ['error'],
@@ -96,7 +101,7 @@ export class TareoService {
         }
       });
 
-      console.log(`Configuracion de tareo creada: ${configuracion.id} para carpeta ${data.drive_folder_id}`);
+      console.log(`Configuracion de tareo creada: ${configuracion.id} para carpeta raiz ${data.drive_folder_id}`);
 
       return configuracion;
     } catch (error) {
@@ -274,9 +279,16 @@ export class TareoService {
       }
 
       console.log('Procesando contenido XLSX...');
+      
+      const parsedMesAnio = datosParseo.mes_anio.split('-');
+      const anioArchivo = parseInt(parsedMesAnio[0] || '0', 10);
+      const mesArchivo = parseInt(parsedMesAnio[1] || '0', 10);
+      
       const resultadoXlsx = await XlsxProcessorService.procesarArchivo(
         resultadoDescarga.data,
-        infoArchivo.name
+        infoArchivo.name,
+        mesArchivo,
+        anioArchivo
       );
 
       if (!resultadoXlsx.success || !resultadoXlsx.empleados) {
@@ -456,21 +468,27 @@ export class TareoService {
     return empleadosProcesados;
   }
 
-  static async detectarArchivosEnDrive(): Promise<ArchivoTareoInfo[]> {
+  static async detectarArchivosEnDrive(filtros?: FiltrosMes): Promise<ArchivoTareoInfo[]> {
     try {
       const configuracion = await this.obtenerConfiguracionActiva();
       if (!configuracion) {
         throw new Error('No hay configuracion activa para Google Drive');
       }
 
-      console.log(`Escaneando carpeta de Drive: ${configuracion.drive_folder_id}`);
+      const mesAnioActual = TareoUtils.obtenerMesActual();
+      const mes = filtros?.mes || mesAnioActual.mes;
+      const anio = filtros?.anio || mesAnioActual.anio;
 
-      const archivos = await googleDriveService.listarArchivos({
-        folderId: configuracion.drive_folder_id,
-        patron: configuracion.patron_archivo,
-        maxResults: 50,
-        incluirCarpetas: false
-      });
+      console.log(`Detectando archivos para: ${TareoUtils.obtenerNombreMes(mes)} ${anio}`);
+      console.log(`Carpeta raiz configurada: ${configuracion.drive_folder_id}`);
+
+      const archivos = await googleDriveService.listarArchivosPorMes(
+        configuracion.drive_folder_id,
+        mes,
+        anio,
+        configuracion.patron_archivo,
+        50
+      );
 
       const archivosTareo: ArchivoTareoInfo[] = [];
 
@@ -520,9 +538,9 @@ export class TareoService {
     }
   }
 
-  static async identificarArchivosPendientes(): Promise<ArchivoTareoInfo[]> {
+  static async identificarArchivosPendientes(filtros?: FiltrosMes): Promise<ArchivoTareoInfo[]> {
     try {
-      const archivosDetectados = await this.detectarArchivosEnDrive();
+      const archivosDetectados = await this.detectarArchivosEnDrive(filtros);
       const archivosPendientes: ArchivoTareoInfo[] = [];
 
       for (const archivoInfo of archivosDetectados) {
@@ -549,6 +567,127 @@ export class TareoService {
     } catch (error) {
       console.error('Error al identificar archivos pendientes:', error);
       throw new Error(`Error al identificar archivos pendientes: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+    }
+  }
+
+  static async obtenerMesesDisponibles(): Promise<CarpetaMesInfo[]> {
+    try {
+      const configuracion = await this.obtenerConfiguracionActiva();
+      if (!configuracion) {
+        throw new Error('No hay configuracion activa para Google Drive');
+      }
+
+      console.log(`Obteniendo meses disponibles de carpeta raiz: ${configuracion.drive_folder_id}`);
+
+      const carpetasMeses = await googleDriveService.obtenerCarpetasMesesDisponibles(
+        configuracion.drive_folder_id
+      );
+
+      console.log(`Total meses disponibles: ${carpetasMeses.length}`);
+
+      return carpetasMeses;
+    } catch (error) {
+      console.error('Error al obtener meses disponibles:', error);
+      throw new Error(`Error al obtener meses disponibles: ${error instanceof Error ? error.message : 'Error desconocido'}`);
+    }
+  }
+
+  static async buscarCarpetaMes(mes: number, anio: number): Promise<ResultadoBusquedaCarpeta> {
+    try {
+      const configuracion = await this.obtenerConfiguracionActiva();
+      if (!configuracion) {
+        return {
+          encontrada: false,
+          mensaje: 'No hay configuracion activa para Google Drive'
+        };
+      }
+
+      const validacion = TareoUtils.validarParametrosMes(mes, anio);
+      if (!validacion.valido) {
+        return {
+          encontrada: false,
+          mensaje: validacion.error || 'Parametros invalidos'
+        };
+      }
+
+      console.log(`Buscando carpeta para: ${TareoUtils.obtenerNombreMes(mes)} ${anio}`);
+
+      const carpeta = await googleDriveService.buscarCarpetaPorMes(
+        configuracion.drive_folder_id,
+        mes,
+        anio
+      );
+
+      if (carpeta) {
+        return {
+          encontrada: true,
+          carpeta_info: carpeta,
+          mensaje: `Carpeta encontrada: ${carpeta.nombre}`
+        };
+      }
+
+      const carpetasDisponibles = await googleDriveService.obtenerCarpetasMesesDisponibles(
+        configuracion.drive_folder_id
+      );
+
+      return {
+        encontrada: false,
+        carpetas_disponibles: carpetasDisponibles,
+        mensaje: `No se encontro carpeta para ${TareoUtils.obtenerNombreMes(mes)} ${anio}. Hay ${carpetasDisponibles.length} carpetas de meses disponibles.`
+      };
+    } catch (error) {
+      console.error('Error al buscar carpeta de mes:', error);
+      return {
+        encontrada: false,
+        mensaje: `Error al buscar carpeta: ${error instanceof Error ? error.message : 'Error desconocido'}`
+      };
+    }
+  }
+
+  static async obtenerInformacionCarpetaCompleta(): Promise<{
+    carpeta_raiz: {
+      id: string;
+      nombre: string;
+      totalArchivos: number;
+      totalSubcarpetas: number;
+    };
+    meses_disponibles: CarpetaMesInfo[];
+    mes_actual: InfoMesAnio;
+    anios_disponibles: number[];
+  } | null> {
+    try {
+      const configuracion = await this.obtenerConfiguracionActiva();
+      if (!configuracion) {
+        return null;
+      }
+
+      console.log(`Obteniendo informacion completa de carpeta raiz: ${configuracion.drive_folder_id}`);
+
+      const infoCarpeta = await googleDriveService.obtenerInformacionCarpetaConSubcarpetas(
+        configuracion.drive_folder_id
+      );
+
+      if (!infoCarpeta) {
+        return null;
+      }
+
+      const mesActual = TareoUtils.obtenerMesActual();
+      const aniosDisponibles = TareoUtils.obtenerAniosDisponibles(infoCarpeta.subcarpetasMes);
+
+      return {
+        carpeta_raiz: {
+          id: infoCarpeta.id,
+          nombre: infoCarpeta.nombre,
+          totalArchivos: infoCarpeta.totalArchivos,
+          totalSubcarpetas: infoCarpeta.totalSubcarpetas
+        },
+        meses_disponibles: infoCarpeta.subcarpetasMes,
+        mes_actual: mesActual,
+        anios_disponibles: aniosDisponibles
+      };
+    } catch (error) {
+      console.error('Error al obtener informacion completa de carpeta:', error);
+      return null;
     }
   }
 
