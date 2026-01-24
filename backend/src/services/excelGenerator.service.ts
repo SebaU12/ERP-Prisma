@@ -695,4 +695,238 @@ export class ExcelGeneratorService {
     const buffer = await workbook.xlsx.writeBuffer();
     return Buffer.from(buffer);
   }
+
+  static async generarPlantillaOperativos(): Promise<Buffer> {
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Plantilla Operativos');
+
+    worksheet.mergeCells('B3:BZ3');
+    const tituloCell = worksheet.getCell('B3');
+    tituloCell.value = 'PLANTILLA PARA INSERCION MASIVA - PERSONAL OPERATIVO';
+    tituloCell.font = { size: 16, bold: true };
+    tituloCell.alignment = { vertical: 'middle', horizontal: 'center' };
+
+    worksheet.getRow(3).height = 30;
+    worksheet.getRow(4).height = 5;
+    worksheet.getRow(5).height = 25;
+    worksheet.getRow(6).height = 25;
+
+    const encabezados = [
+      { col: 'B', value: 'ESTADO', width: 12, color: 'FF0000', requerido: true },
+      { col: 'C', value: 'NACIONALIDAD', width: 15, color: 'FF0000', requerido: true },
+      { col: 'D', value: 'SEXO', width: 8, color: '66FFFF', requerido: false },
+      { col: 'E', value: 'DNI', width: 12, color: 'FF0000', requerido: true },
+      { col: 'F', value: 'APELLIDO PATERNO', width: 18, color: 'FF0000', requerido: true },
+      { col: 'G', value: 'APELLIDO MATERNO', width: 18, color: 'FF0000', requerido: true },
+      { col: 'H', value: 'NOMBRES', width: 25, color: 'FF0000', requerido: true },
+      { col: 'I', value: 'CARGO U OCUPACION', width: 35, color: 'FFFFFF', requerido: false },
+      { col: 'J', value: 'FECHA DE NACIMIENTO', width: 16, color: 'FFFF00', requerido: false },
+      { col: 'K', value: 'ESTADO CIVIL', width: 15, color: 'FFFF00', requerido: false },
+      { col: 'L', value: 'AREA', width: 18, color: 'FFFF00', requerido: false },
+      { col: 'M', value: 'UBICACION', width: 20, color: 'FFFF00', requerido: false },
+      { col: 'N', value: 'TURNO', width: 12, color: 'FFFF00', requerido: false },
+      { col: 'O', value: 'FECHA DE INGRESO', width: 16, color: 'FFFF00', requerido: false },
+      { col: 'P', value: 'FECHA DE INGRESO A PLANILLA', width: 20, color: '66FFFF', requerido: false },
+      { col: 'Q', value: 'DIRECCION', width: 40, color: 'FFFFFF', requerido: false },
+      { col: 'R', value: 'MOVIL', width: 14, color: 'FFFFFF', requerido: false },
+      { col: 'S', value: 'F-16 FICHA REGISTRAL', width: 18, color: 'FFFFFF', requerido: false },
+      { col: 'T', value: 'DECL. JURADA DOMICILIO', width: 18, color: 'FFFFFF', requerido: false },
+      { col: 'U', value: 'COPIA DE DNI', width: 16, color: '92D050', requerido: false },
+      { col: 'V', value: 'COPIA DE BREVETE', width: 16, color: '92D050', requerido: false },
+      { col: 'W', value: 'FECHA DE VENCIMIENTO BREVETE', width: 18, color: '92D050', requerido: false },
+      { col: 'X', value: 'CARNET DE SANIDAD', width: 16, color: '66FFFF', requerido: false },
+      { col: 'Y', value: 'ANTE. POLICIALES FECHA DE EMISION', width: 16, color: 'A9D08E', requerido: false },
+      { col: 'Z', value: 'ANTE. PENALES FECHA DE EMISION', width: 16, color: 'A9D08E', requerido: false },
+      { col: 'AA', value: 'ANTE. JUDICIALES FECHA DE EMISION', width: 16, color: 'A9D08E', requerido: false },
+      { col: 'AB', value: 'CURRICULUM VITAE', width: 16, color: 'FFFFFF', requerido: false },
+      { col: 'AC', value: 'ALTA SUNAT', width: 12, color: 'FFFFFF', requerido: false },
+      { col: 'AD', value: 'DNI HIJOS', width: 12, color: 'FFFFFF', requerido: false },
+      { col: 'AE', value: 'CERTIFICADOS', width: 25, color: 'FFFFFF', requerido: false },
+      { col: 'AF', value: 'ANEXO II CONTRATO (SOLO CONDUCTORES)', width: 18, color: 'FF0000', requerido: false },
+      { col: 'AG', value: 'CARGO DE POLITICA SALARIAL', width: 25, color: 'FF0000', requerido: false },
+      { col: 'AH', value: 'TIPO CONTRATO', width: 16, color: 'FFFF00', requerido: false }
+    ];
+
+    encabezados.forEach(header => {
+      const cell = worksheet.getCell(`${header.col}6`);
+      cell.value = header.value;
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: header.color }
+      };
+      cell.font = { 
+        bold: true, 
+        size: 10,
+        color: { argb: header.color === 'FF0000' ? 'FFFFFF' : '000000' }
+      };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+      worksheet.getColumn(header.col).width = header.width;
+    });
+
+    const maxContratos = 17;
+    const colInicioCont = 34;
+    const colVencimiento = colInicioCont;
+    const colUltimoContrato = colVencimiento + maxContratos;
+    const colObservacion = colUltimoContrato + 1;
+    const colHijosInicio = colObservacion + 1;
+    const colSalariosInicio = colHijosInicio + 4;
+    
+    worksheet.mergeCells(`${this.getColumnLetter(colVencimiento)}5:${this.getColumnLetter(colObservacion)}5`);
+    const fechasContratosCell = worksheet.getCell(`${this.getColumnLetter(colVencimiento)}5`);
+    fechasContratosCell.value = 'FECHAS DE CONTRATOS';
+    fechasContratosCell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFFFFF' }
+    };
+    fechasContratosCell.font = { bold: true, size: 10 };
+    fechasContratosCell.alignment = { vertical: 'middle', horizontal: 'center' };
+    fechasContratosCell.border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' }
+    };
+
+    const vencContratoCell = worksheet.getCell(`${this.getColumnLetter(colVencimiento)}6`);
+    vencContratoCell.value = 'VENCIMIENTO DE CONTRATO';
+    vencContratoCell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFFF00' }
+    };
+    vencContratoCell.font = { bold: true, size: 10 };
+    vencContratoCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    vencContratoCell.border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' }
+    };
+    worksheet.getColumn(this.getColumnLetter(colVencimiento)).width = 18;
+
+    let contratoCol = colVencimiento + 1;
+    for (let i = 1; i <= maxContratos; i++) {
+      const colLetter = this.getColumnLetter(contratoCol);
+      const cell = worksheet.getCell(`${colLetter}6`);
+      cell.value = `${i} CONTRATO`;
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFC000' }
+      };
+      cell.font = { bold: true, size: 10, color: { argb: '0070C0' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+      worksheet.getColumn(colLetter).width = 14;
+      contratoCol++;
+    }
+
+    const obsCol = this.getColumnLetter(contratoCol);
+    const obsCell = worksheet.getCell(`${obsCol}6`);
+    obsCell.value = 'OBSERVACION';
+    obsCell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFC000' }
+    };
+    obsCell.font = { bold: true, size: 10, color: { argb: '0070C0' } };
+    obsCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    obsCell.border = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' }
+    };
+    worksheet.getColumn(obsCol).width = 30;
+
+    const hijosHeaders = [
+      { label: '0-3', color: 'FFC000' },
+      { label: '3-6', color: 'FFC000' },
+      { label: '6-9', color: 'FFC000' },
+      { label: '9-12', color: 'FFC000' }
+    ];
+
+    hijosHeaders.forEach((header, idx) => {
+      const colLetter = this.getColumnLetter(colHijosInicio + idx);
+      const cell = worksheet.getCell(`${colLetter}6`);
+      cell.value = header.label;
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: header.color }
+      };
+      cell.font = { bold: true, size: 10, color: { argb: '0070C0' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+      worksheet.getColumn(colLetter).width = 8;
+    });
+
+    const salariosHeaders = [
+      { label: 'REMUNERACION BASICO', color: 'C6E0B4', width: 18 },
+      { label: 'ASIGNACION FAMILIAR', color: 'C6E0B4', width: 18 },
+      { label: 'AFP', color: 'FFE699', width: 15 },
+      { label: 'SCUI - SPP', color: 'FFE699', width: 15 },
+      { label: 'Comision', color: 'FFE699', width: 12 },
+      { label: 'F.I SPP', color: 'FFE699', width: 12 },
+      { label: 'BANCO CUENTA DE HABERES', color: 'B4C7E7', width: 25 },
+      { label: 'CUENTA DE HABERES', color: 'B4C7E7', width: 20 },
+      { label: 'CCI CUENTA DE HABERES', color: 'B4C7E7', width: 22 },
+      { label: 'BANCO CTS', color: 'F8CBAD', width: 20 },
+      { label: 'CUENTA CTS', color: 'F8CBAD', width: 20 },
+      { label: 'CCI CTS', color: 'F8CBAD', width: 22 }
+    ];
+
+    salariosHeaders.forEach((header, idx) => {
+      const colLetter = this.getColumnLetter(colSalariosInicio + idx);
+      const cell = worksheet.getCell(`${colLetter}6`);
+      cell.value = header.label;
+      cell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: header.color }
+      };
+      cell.font = { bold: true, size: 10 };
+      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.border = {
+        top: { style: 'thin' },
+        left: { style: 'thin' },
+        bottom: { style: 'thin' },
+        right: { style: 'thin' }
+      };
+      worksheet.getColumn(colLetter).width = header.width;
+    });
+
+    const instruccionesRow = worksheet.getRow(4);
+    const instruccionesCell = instruccionesRow.getCell('B');
+    instruccionesCell.value = 'CAMPOS EN ROJO SON OBLIGATORIOS';
+    instruccionesCell.font = { size: 11, bold: true, color: { argb: 'FF0000' } };
+    instruccionesCell.alignment = { vertical: 'middle', horizontal: 'left' };
+
+    worksheet.views = [{ state: 'frozen', xSplit: 0, ySplit: 6 }];
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
+  }
+
+  static async generarPlantillaAdministrativos(): Promise<Buffer> {
+    return await this.generarPlantillaOperativos();
+  }
 }

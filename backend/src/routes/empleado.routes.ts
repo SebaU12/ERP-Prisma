@@ -42,7 +42,19 @@ router.get('/matriz-personal/administrativos/excel', EmpleadoController.descarga
 
 router.get('/matriz-personal/cesados/excel', EmpleadoController.descargarMatrizCesadosExcel);
 
+router.get('/matriz-personal/plantillas/operativos', EmpleadoController.descargarPlantillaOperativos);
+
+router.get('/matriz-personal/plantillas/administrativos', EmpleadoController.descargarPlantillaAdministrativos);
+
 router.put('/matriz-personal/actualizar', upload.single('archivo'), EmpleadoController.actualizarMatrizDesdeExcel);
+
+router.post('/matriz-personal/crear', upload.single('archivo'), EmpleadoController.crearEmpleadosMasivamente);
+
+router.post('/empleado', EmpleadoController.crearEmpleado);
+
+router.put('/empleado/:dni', EmpleadoController.actualizarEmpleadoIndividual);
+
+router.post('/empleado/:dni/cesar', EmpleadoController.cesarEmpleado);
 
 router.get('/tipos', EmpleadoController.obtenerTiposEmpleado);
 

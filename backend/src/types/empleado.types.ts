@@ -193,3 +193,86 @@ export interface ResumenActualizacionMasiva {
   errores_generales: string[];
   tiempo_procesamiento_ms: number;
 }
+
+export interface ActualizacionEmpleadoIndividual {
+  [campo: string]: any;
+}
+
+export interface ResultadoActualizacionIndividual {
+  dni: string;
+  nombre_completo: string;
+  actualizado: boolean;
+  cambios: CambioDetectado[];
+  errores: string[];
+}
+
+export interface CreacionEmpleadoRequest {
+  dni: string;
+  estado: string;
+  nacionalidad: string;
+  apellido_paterno: string;
+  apellido_materno: string;
+  nombres: string;
+  sexo?: string;
+  fecha_nacimiento?: string;
+  estado_civil?: string;
+  cargo_ocupacion?: string;
+  area?: string;
+  ubicacion?: string;
+  turno?: string;
+  fecha_ingreso?: string;
+  fecha_ingreso_planilla?: string;
+  direccion?: string;
+  movil?: string;
+  tipo_empleado_id?: number;
+  [key: string]: any;
+}
+
+export interface ResultadoCreacionEmpleado {
+  success: boolean;
+  empleado_id?: number;
+  dni: string;
+  nombre_completo: string;
+  mensaje: string;
+  errores?: string[];
+}
+
+export interface CesarEmpleadoRequest {
+  fecha_ceses: string;
+}
+
+export interface ResultadoCeseEmpleado {
+  success: boolean;
+  dni: string;
+  nombre_completo: string;
+  fecha_ceses: Date;
+  tipo_anterior: string;
+  cambios: CambioDetectado[];
+  mensaje: string;
+  errores?: string[];
+}
+
+export interface EmpleadoCreacionMasiva extends CreacionEmpleadoRequest {
+  fila_excel: number;
+}
+
+export interface ResultadoCreacionIndividualMasiva {
+  dni: string;
+  nombre_completo: string;
+  fila_excel: number;
+  creado: boolean;
+  empleado_id?: number;
+  errores: string[];
+  advertencias: string[];
+}
+
+export interface ResumenCreacionMasiva {
+  total_procesados: number;
+  exitosos: number;
+  con_errores: number;
+  dni_duplicados_en_bd: number;
+  dni_duplicados_en_archivo: number;
+  detalles: ResultadoCreacionIndividualMasiva[];
+  errores_generales: string[];
+  tiempo_procesamiento_ms: number;
+}

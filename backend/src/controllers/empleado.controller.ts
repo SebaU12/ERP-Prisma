@@ -1,8 +1,11 @@
 import { Request, Response } from 'express';
 import { EmpleadoService } from '../services/empleado.service';
 import { ExcelGeneratorService } from '../services/excelGenerator.service';
+import { ExcelCreationProcessorService } from '../services/excelCreationProcessor.service';
 import type { ApiResponse, ApiErrorResponse } from '../types/api.types';
-import type { MatrizPersonalResponse, EmpleadoMatrizPersonal, ResumenActualizacionMasiva } from '../types/empleado.types';
+import type { MatrizPersonalResponse, EmpleadoMatrizPersonal, ResumenActualizacionMasiva,
+ResultadoActualizacionIndividual, CreacionEmpleadoRequest, ResultadoCreacionEmpleado, 
+  ResultadoCeseEmpleado, ResumenCreacionMasiva} from '../types/empleado.types';
 
 export class EmpleadoController {
   
@@ -569,6 +572,365 @@ export class EmpleadoController {
       const errorResponse: ApiErrorResponse = {
         success: false,
         message: error instanceof Error ? error.message : 'Error interno del servidor al actualizar empleados',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async actualizarEmpleadoIndividual(req: Request, res: Response): Promise<void> {
+    try {
+      const dniParam = req.params.dni;
+      
+      if (!dniParam || typeof dniParam !== 'string' || dniParam.trim() === '') {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'El parametro "dni" es requerido',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const dni = dniParam.trim();
+
+      if (!/^\d{7,8}$/.test(dni)) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'El DNI debe tener 7 u 8 digitos numericos',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const datosActualizacion = req.body;
+
+      if (!datosActualizacion || Object.keys(datosActualizacion).length === 0) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'Debe proporcionar al menos un campo para actualizar',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      console.log(`Actualizando empleado con DNI: ${dni}`);
+      console.log(`Campos a actualizar:`, Object.keys(datosActualizacion));
+
+      const resultado = await EmpleadoService.actualizarEmpleadoPorDni(dni, datosActualizacion);
+
+      if (!resultado.actualizado) {
+        const statusCode = resultado.errores.includes('Empleado no encontrado en la base de datos') ? 404 : 400;
+        
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: resultado.errores?.[0] ?? 'No se pudo actualizar el empleado',
+          error: resultado.errores,
+          timestamp: new Date().toISOString()
+        };
+
+        res.status(statusCode).json(errorResponse);
+        return;
+      }
+
+      const response: ApiResponse<ResultadoActualizacionIndividual> = {
+        success: true,
+        message: resultado.cambios.length > 0 
+          ? `Empleado actualizado exitosamente: ${resultado.cambios.length} cambios aplicados`
+          : 'No se detectaron cambios en los datos del empleado',
+        data: resultado,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en actualizarEmpleadoIndividual:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: error instanceof Error ? error.message : 'Error interno del servidor al actualizar empleado',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async crearEmpleado(req: Request, res: Response): Promise<void> {
+    try {
+      const datosEmpleado = req.body as CreacionEmpleadoRequest;
+
+      if (!datosEmpleado || Object.keys(datosEmpleado).length === 0) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'Debe proporcionar los datos del empleado',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const camposRequeridos = ['dni', 'estado', 'nacionalidad', 'apellido_paterno', 'apellido_materno', 'nombres'];
+      const camposFaltantes: string[] = [];
+
+      for (const campo of camposRequeridos) {
+        if (!datosEmpleado[campo] || String(datosEmpleado[campo]).trim() === '') {
+          camposFaltantes.push(campo);
+        }
+      }
+
+      if (camposFaltantes.length > 0) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: `Faltan campos requeridos: ${camposFaltantes.join(', ')}`,
+          error: {
+            campos_requeridos: camposRequeridos,
+            campos_faltantes: camposFaltantes
+          },
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      console.log(`Creando nuevo empleado con DNI: ${datosEmpleado.dni}`);
+
+      const resultado = await EmpleadoService.crearEmpleado(datosEmpleado);
+
+      if (!resultado.success) {
+        const statusCode = resultado.errores?.includes('DNI duplicado') ? 409 : 400;
+        
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: resultado.mensaje,
+          error: resultado.errores,
+          timestamp: new Date().toISOString()
+        };
+        res.status(statusCode).json(errorResponse);
+        return;
+      }
+
+      const response: ApiResponse<ResultadoCreacionEmpleado> = {
+        success: true,
+        message: resultado.mensaje,
+        data: resultado,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(201).json(response);
+    } catch (error) {
+      console.error('Error en crearEmpleado:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: error instanceof Error ? error.message : 'Error interno del servidor al crear empleado',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async cesarEmpleado(req: Request, res: Response): Promise<void> {
+    try {
+      const dniParam = req.params.dni;
+      
+      if (!dniParam || typeof dniParam !== 'string' || dniParam.trim() === '') {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'El parametro "dni" es requerido',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const dni = dniParam.trim();
+
+      if (!/^\d{7,8}$/.test(dni)) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'El DNI debe tener 7 u 8 digitos numericos',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const { fecha_ceses } = req.body;
+
+      if (!fecha_ceses || typeof fecha_ceses !== 'string' || fecha_ceses.trim() === '') {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'El campo "fecha_ceses" es requerido en el body',
+          error: {
+            ejemplo: {
+              fecha_ceses: "31/12/2024"
+            }
+          },
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      console.log(`Cesando empleado con DNI: ${dni}, Fecha de cese: ${fecha_ceses}`);
+
+      const resultado = await EmpleadoService.cesarEmpleado(dni, fecha_ceses);
+
+      if (!resultado.success) {
+        const statusCode = resultado.errores?.includes('Empleado no encontrado') ? 404 : 400;
+        
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: resultado.mensaje,
+          error: resultado.errores,
+          timestamp: new Date().toISOString()
+        };
+        res.status(statusCode).json(errorResponse);
+        return;
+      }
+
+      const response: ApiResponse<ResultadoCeseEmpleado> = {
+        success: true,
+        message: resultado.mensaje,
+        data: resultado,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en cesarEmpleado:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: error instanceof Error ? error.message : 'Error interno del servidor al cesar empleado',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+static async descargarPlantillaOperativos(req: Request, res: Response): Promise<void> {
+  try {
+    const buffer = await ExcelGeneratorService.generarPlantillaOperativos();
+    
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="Plantilla_Insercion_Operativos.xlsx"');
+    res.setHeader('Content-Length', buffer.length.toString());
+    
+    res.send(buffer);
+  } catch (error) {
+    console.error('Error en descargarPlantillaOperativos:', error);
+    
+    const errorResponse: ApiErrorResponse = {
+      success: false,
+      message: 'Error interno del servidor al generar plantilla',
+      error: process.env.NODE_ENV === 'development' ? error : undefined,
+      timestamp: new Date().toISOString()
+    };
+
+    res.status(500).json(errorResponse);
+  }
+}
+
+  static async descargarPlantillaAdministrativos(req: Request, res: Response): Promise<void> {
+    try {
+      const buffer = await ExcelGeneratorService.generarPlantillaAdministrativos();
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', 'attachment; filename="Plantilla_Insercion_Administrativos.xlsx"');
+      res.setHeader('Content-Length', buffer.length.toString());
+      
+      res.send(buffer);
+    } catch (error) {
+      console.error('Error en descargarPlantillaAdministrativos:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: 'Error interno del servidor al generar plantilla',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async crearEmpleadosMasivamente(req: Request, res: Response): Promise<void> {
+    try {
+      if (!req.file) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'No se proporciono archivo Excel',
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      console.log(`Procesando creacion masiva de empleados`);
+      console.log(`Archivo recibido: ${req.file.originalname} (${req.file.size} bytes)`);
+
+      
+      const resultadoProcesamiento = await ExcelCreationProcessorService.procesarExcelCreacion(req.file.buffer);
+
+      if (!resultadoProcesamiento.success || resultadoProcesamiento.empleados.length === 0) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'No se pudieron procesar empleados del archivo Excel',
+          error: {
+            errores: resultadoProcesamiento.errores,
+            advertencias: resultadoProcesamiento.advertencias,
+            dni_duplicados_en_archivo: resultadoProcesamiento.dni_duplicados_en_archivo
+          },
+          timestamp: new Date().toISOString()
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      console.log(`Excel procesado: ${resultadoProcesamiento.filasValidas} empleados validos de ${resultadoProcesamiento.totalFilas} filas`);
+
+      if (resultadoProcesamiento.dni_duplicados_en_archivo.length > 0) {
+        console.log(`Advertencia: ${resultadoProcesamiento.dni_duplicados_en_archivo.length} DNIs duplicados en el archivo`);
+      }
+
+      const resumenCreacion = await EmpleadoService.crearEmpleadosMasivamente(
+        resultadoProcesamiento.empleados
+      );
+
+      const mensaje = `Creacion masiva completada: ${resumenCreacion.exitosos} empleados creados exitosamente, ${resumenCreacion.con_errores} con errores`;
+      
+      if (resumenCreacion.dni_duplicados_en_bd > 0) {
+        console.log(`${resumenCreacion.dni_duplicados_en_bd} DNIs ya existian en la base de datos`);
+      }
+
+      const response: ApiResponse<ResumenCreacionMasiva> = {
+        success: true,
+        message: mensaje,
+        data: {
+          ...resumenCreacion,
+          dni_duplicados_en_archivo: resultadoProcesamiento.dni_duplicados_en_archivo.length
+        },
+        timestamp: new Date().toISOString()
+      };
+
+      res.status(201).json(response);
+    } catch (error) {
+      console.error('Error en crearEmpleadosMasivamente:', error);
+      
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: error instanceof Error ? error.message : 'Error interno del servidor al crear empleados',
         error: process.env.NODE_ENV === 'development' ? error : undefined,
         timestamp: new Date().toISOString()
       };
