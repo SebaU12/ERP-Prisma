@@ -294,7 +294,7 @@ async function seedEmployeesForTareo() {
     await prisma.fondosPension.create({
       data: {
         empleado_id: empleado.id,
-        tipo_pension: 'SPP',
+        tipo_pension: 'AFP',
         afp_nombre: afpSeleccionada,
         numero_cuspp: `${empleadoData.dni}001`,
         fecha_afiliacion: new Date('2023-02-01'),

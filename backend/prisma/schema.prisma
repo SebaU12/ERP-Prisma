@@ -40,6 +40,7 @@ model Empleado {
   informacion_hijos   InformacionHijos?
   informacion_bancaria InformacionBancaria?
   tareo_empleados     TareoEmpleado[]
+  remuneraciones_mensuales RemuneracionMensual[]
 
   @@index([apellido_paterno, apellido_materno], map: "idx_empleados_apellidos")
   @@index([apellido_paterno, apellido_materno, nombres], map: "idx_empleados_nombre_completo")
@@ -291,4 +292,53 @@ model TareoEmpleado {
   @@index([dni], map: "idx_tareo_empleados_dni")
   @@index([empleado_id], map: "idx_tareo_empleados_empleado")
   @@map("tareo_empleados")
+}
+
+model RemuneracionMensual {
+  id                        Int       @id @default(autoincrement())
+  empleado_id               Int?
+  dni                       String    @db.VarChar(8)
+  apellido_paterno          String    @db.VarChar(50)
+  apellido_materno          String    @db.VarChar(50)
+  nombres                   String    @db.VarChar(100)
+  apellidos_nombres         String    @db.VarChar(200)
+  tipo_pension              String?   @db.VarChar(20)
+  fecha_pago                DateTime? @db.Date
+  mes                       Int
+  anio                      Int
+  total_dias                Int       @default(0)
+  remun_basico              Decimal?  @default(0) @db.Decimal(10, 2)
+  asig_familiar             Decimal?  @default(0) @db.Decimal(10, 2)
+  feriados                  Decimal?  @default(0) @db.Decimal(10, 2)
+  horas_extras              Decimal?  @default(0) @db.Decimal(10, 2)
+  grati                     Decimal?  @default(0) @db.Decimal(10, 2)
+  grati_truncas             Decimal?  @default(0) @db.Decimal(10, 2)
+  vacac_truncas             Decimal?  @default(0) @db.Decimal(10, 2)
+  vacac                     Decimal?  @default(0) @db.Decimal(10, 2)
+  bonific_extraord_trunca   Decimal?  @default(0) @db.Decimal(10, 2)
+  bonific_extraord_remun    Decimal?  @default(0) @db.Decimal(10, 2)
+  total_remun               Decimal?  @default(0) @db.Decimal(12, 2)
+  quinta_categoria          Decimal?  @default(0) @db.Decimal(10, 2)
+  afp                       Decimal?  @default(0) @db.Decimal(10, 2)
+  fp                        Decimal?  @default(0) @db.Decimal(10, 2)
+  seguro                    Decimal?  @default(0) @db.Decimal(10, 2)
+  comis_remun               Decimal?  @default(0) @db.Decimal(10, 2)
+  comis_mixta               Decimal?  @default(0) @db.Decimal(10, 2)
+  afp_total                 Decimal?  @default(0) @db.Decimal(10, 2)
+  dscto_judicial            Decimal?  @default(0) @db.Decimal(10, 2)
+  descto_inasist            Decimal?  @default(0) @db.Decimal(10, 2)
+  prestamos                 Decimal?  @default(0) @db.Decimal(10, 2)
+  tardanzas                 Decimal?  @default(0) @db.Decimal(10, 2)
+  total_dscto               Decimal?  @default(0) @db.Decimal(12, 2)
+  neto_pagar                Decimal?  @default(0) @db.Decimal(12, 2)
+  essalud                   Decimal?  @default(0) @db.Decimal(10, 2)
+  total_aportes             Decimal?  @default(0) @db.Decimal(12, 2)
+  created_at                DateTime  @default(now())
+  updated_at                DateTime  @updatedAt
+  empleado                  Empleado? @relation(fields: [empleado_id], references: [id], onDelete: SetNull)
+
+  @@unique([dni, mes, anio])
+  @@index([empleado_id], map: "idx_remuneracion_mensual_empleado")
+  @@index([mes, anio], map: "idx_remuneracion_mensual_mes_anio")
+  @@map("remuneracion_mensual")
 }
