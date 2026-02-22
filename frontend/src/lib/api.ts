@@ -112,6 +112,82 @@ export interface ActualizacionMasivaResponse {
   timestamp: string
 }
 
+export interface CrearEmpleadoRequest {
+  // Required
+  dni: string
+  estado: string
+  nacionalidad: string
+  apellido_paterno: string
+  apellido_materno: string
+  nombres: string
+  // Personal
+  sexo?: string
+  fecha_nacimiento?: string
+  estado_civil?: string
+  // Labor
+  cargo_ocupacion?: string
+  area?: string
+  ubicacion?: string
+  turno?: string
+  fecha_ingreso?: string
+  fecha_ingreso_planilla?: string
+  cargo_politica_salarial?: string
+  // Salary
+  remuneracion_basico?: string
+  asignacion_familiar?: string
+  // Pension
+  afp?: string
+  scui_spp?: string
+  comision?: string
+  fi_spp?: string
+  // Banking
+  banco_cuenta_haberes?: string
+  cuenta_haberes?: string
+  cci_cuenta_haberes?: string
+  banco_cts?: string
+  cuenta_cts?: string
+  cci_cts?: string
+  // Contact
+  direccion?: string
+  movil?: string
+  [key: string]: string | number | undefined
+}
+
+export interface CrearEmpleadoResponse {
+  success: boolean
+  message: string
+  data: {
+    success: boolean
+    empleado_id?: number
+    dni: string
+    nombre_completo: string
+    mensaje: string
+    errores?: string[]
+  }
+  timestamp: string
+}
+
+export interface CesarEmpleadoResponse {
+  success: boolean
+  message: string
+  data: {
+    success: boolean
+    dni: string
+    nombre_completo: string
+    fecha_ceses: string
+    tipo_anterior: string
+    cambios: Array<{
+      campo: string
+      valorAnterior: unknown
+      valorNuevo: unknown
+      tabla: string
+    }>
+    mensaje: string
+    errores?: string[]
+  }
+  timestamp: string
+}
+
 export const empleadosApi = {
   getMatrizPersonal: async (tipo?: TipoEmpleado): Promise<MatrizPersonalResponse> => {
     const url = tipo 
@@ -173,7 +249,346 @@ export const empleadosApi = {
       `/api/empleados/por-area?area=${area}`
     )
     return response.data
+  },
+
+  crearEmpleado: async (datos: CrearEmpleadoRequest): Promise<CrearEmpleadoResponse> => {
+    const response = await apiClient.post<CrearEmpleadoResponse>('/api/empleados/empleado', datos)
+    return response.data
+  },
+
+  cesarEmpleado: async (dni: string, fecha_ceses: string): Promise<CesarEmpleadoResponse> => {
+    const response = await apiClient.post<CesarEmpleadoResponse>(
+      `/api/empleados/empleado/${dni}/cesar`,
+      { fecha_ceses }
+    )
+    return response.data
+  },
+}
+
+// ─── Tareo Configuration ────────────────────────────────────────────────────
+
+export interface TareoConfiguracion {
+  id: number
+  drive_folder_id: string
+  patron_archivo: string | null
+  activo: boolean
+  created_at: string
+}
+
+export interface TareoConfiguracionRequest {
+  drive_folder_id: string
+  patron_archivo?: string
+  activo?: boolean
+}
+
+export interface TareoConfiguracionUpdate {
+  drive_folder_id?: string
+  patron_archivo?: string
+  activo?: boolean
+}
+
+export interface TareoConfiguracionesResponse {
+  success: boolean
+  message: string
+  data: TareoConfiguracion[]
+  timestamp: string
+}
+
+export interface TareoConfiguracionResponse {
+  success: boolean
+  message: string
+  data: TareoConfiguracion
+  timestamp: string
+}
+
+export interface DriveConexionResponse {
+  success: boolean
+  message: string
+  data: { conectado: boolean }
+  timestamp: string
+}
+
+// ─── Tareo Drive Files ──────────────────────────────────────────────────────
+
+export interface ArchivoTareoInfo {
+  nombre: string
+  ubicacion: string
+  turno: string | null
+  mes_anio: string
+  drive_id: string
+  drive_url: string
+}
+
+export interface DetectarArchivosResponse {
+  success: boolean
+  message: string
+  data: {
+    archivos: ArchivoTareoInfo[]
+    total: number
+    mes_anio: string
   }
+  timestamp: string
+}
+
+export interface ArchivosPendientesResponse {
+  success: boolean
+  message: string
+  data: {
+    archivos: ArchivoTareoInfo[]
+    total: number
+    mes_anio: string
+  }
+  timestamp: string
+}
+
+export interface ProcesamientoArchivoResult {
+  success: boolean
+  tareo_id?: number
+  mensaje: string
+  detalles?: Record<string, unknown>
+  errores?: string[]
+  advertencias?: string[]
+}
+
+export interface ProcesarArchivoResponse {
+  success: boolean
+  message: string
+  data: ProcesamientoArchivoResult
+  timestamp: string
+}
+
+export const tareoApi = {
+  obtenerConfiguraciones: async (): Promise<TareoConfiguracionesResponse> => {
+    const response = await apiClient.get<TareoConfiguracionesResponse>('/api/tareos/configuracion')
+    return response.data
+  },
+
+  obtenerConfiguracionActiva: async (): Promise<TareoConfiguracionResponse> => {
+    const response = await apiClient.get<TareoConfiguracionResponse>('/api/tareos/configuracion/activa')
+    return response.data
+  },
+
+  crearConfiguracion: async (data: TareoConfiguracionRequest): Promise<TareoConfiguracionResponse> => {
+    const response = await apiClient.post<TareoConfiguracionResponse>('/api/tareos/configuracion', data)
+    return response.data
+  },
+
+  actualizarConfiguracion: async (id: number, data: TareoConfiguracionUpdate): Promise<TareoConfiguracionResponse> => {
+    const response = await apiClient.put<TareoConfiguracionResponse>(`/api/tareos/configuracion/${id}`, data)
+    return response.data
+  },
+
+  eliminarConfiguracion: async (id: number): Promise<{ success: boolean; message: string }> => {
+    const response = await apiClient.delete<{ success: boolean; message: string }>(`/api/tareos/configuracion/${id}`)
+    return response.data
+  },
+
+  verificarConexionDrive: async (): Promise<DriveConexionResponse> => {
+    const response = await apiClient.get<DriveConexionResponse>('/api/tareos/drive/verificar-conexion')
+    return response.data
+  },
+
+  detectarArchivos: async (mes?: number, anio?: number): Promise<DetectarArchivosResponse> => {
+    const params = new URLSearchParams()
+    if (mes !== undefined) params.set('mes', String(mes))
+    if (anio !== undefined) params.set('anio', String(anio))
+    const query = params.toString()
+    const response = await apiClient.get<DetectarArchivosResponse>(
+      `/api/tareos/drive/detectar-archivos${query ? `?${query}` : ''}`
+    )
+    return response.data
+  },
+
+  obtenerArchivosPendientes: async (mes?: number, anio?: number): Promise<ArchivosPendientesResponse> => {
+    const params = new URLSearchParams()
+    if (mes !== undefined) params.set('mes', String(mes))
+    if (anio !== undefined) params.set('anio', String(anio))
+    const query = params.toString()
+    const response = await apiClient.get<ArchivosPendientesResponse>(
+      `/api/tareos/drive/archivos-pendientes${query ? `?${query}` : ''}`
+    )
+    return response.data
+  },
+
+  procesarArchivo: async (driveId: string, forzar?: boolean): Promise<ProcesarArchivoResponse> => {
+    const response = await apiClient.post<ProcesarArchivoResponse>(
+      `/api/tareos/procesar-archivo/${driveId}`,
+      { forzar_reproceso: forzar ?? false }
+    )
+    return response.data
+  },
+}
+
+// ─── Pagos / Planilla ────────────────────────────────────────────────────────
+
+export interface PagosGenerarParams {
+  mes: number
+  anio: number
+  empleado_id?: number
+}
+
+export interface PagosIncidencia {
+  empleado_id?: number
+  dni?: string
+  mensaje: string
+}
+
+export interface PagosGenerarResultado {
+  mes: number
+  anio: number
+  modo: 'CREACION' | 'ACTUALIZACION'
+  empleados_incluidos: number
+  registros_creados: number
+  registros_actualizados: number
+  registros_omitidos: number
+  total_dias_actualizados: number
+  incidencias: PagosIncidencia[]
+  mensaje: string
+}
+
+export interface PagosGenerarResponse {
+  success: boolean
+  message: string
+  data: PagosGenerarResultado
+  timestamp: string
+}
+
+export interface ResultadoActualizacionPlanilla {
+  success: boolean
+  mes: number
+  anio: number
+  total_filas: number
+  actualizados: number
+  errores: string[]
+  advertencias: string[]
+}
+
+export interface PagosActualizarResponse {
+  success: boolean
+  message: string
+  data: ResultadoActualizacionPlanilla
+  timestamp: string
+}
+
+export const pagosApi = {
+  generarPlanilla: async (params: PagosGenerarParams): Promise<PagosGenerarResponse> => {
+    const response = await apiClient.post<PagosGenerarResponse>(
+      '/api/pagos/remuneracion-mensual/generar',
+      params
+    )
+    return response.data
+  },
+
+  descargarExcel: async (mes: number, anio: number): Promise<Blob> => {
+    const response = await apiClient.get(
+      `/api/pagos/remuneracion-mensual/excel?mes=${mes}&anio=${anio}`,
+      { responseType: 'blob' }
+    )
+    return response.data as Blob
+  },
+
+  actualizarDesdeExcel: async (
+    mes: number,
+    anio: number,
+    file: File
+  ): Promise<PagosActualizarResponse> => {
+    const formData = new FormData()
+    formData.append('mes', String(mes))
+    formData.append('anio', String(anio))
+    formData.append('file', file)
+    const response = await apiClient.put<PagosActualizarResponse>(
+      '/api/pagos/remuneracion-mensual/actualizar',
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    )
+    return response.data
+  },
+}
+
+// ─── Boletas de Pago ─────────────────────────────────────────────────────────
+
+export interface DatosEmpleador {
+  razon_social: string
+  ruc: string
+  direccion: string
+  telefono: string
+  area: string
+}
+
+export interface DatosTrabajador {
+  apellidos_y_nombres: string
+  dni: string
+  ocupacion: string
+  afp_snp: string
+  sctr_spp?: string
+  fecha_ingreso: string
+  fecha_cese?: string
+  dias_trabajados: number
+  total_horas_trabajadas?: number
+}
+
+export interface DetalleSueldo {
+  haber_basico: number
+  asig_familiar: number
+  gratificacion: number
+  gratif_trunca: number
+  vacaciones: number
+  vac_truncas: number
+  bonif_extraord: number
+  bonif_extraord_trunca: number
+  feriado: number
+  horas_extras: number
+  total_bruto: number
+}
+
+export interface DetalleAportesDescuentos {
+  essalud: number
+  onp_snp: number
+  quinta_categoria: number
+  afp_spp: number
+  dscto_judicial: number
+  inasistencias: number
+  prestamos: number
+  tardanzas: number
+}
+
+export interface TotalesBoleta {
+  total_aportes: number
+  total_descuentos: number
+  neto_a_recibir: number
+}
+
+export interface FechaLugar {
+  lugar: string
+  dia: number
+  mes: string
+  anio: number
+}
+
+export interface BoletaPago {
+  datos_empleador: DatosEmpleador
+  datos_trabajador: DatosTrabajador
+  detalle_sueldo: DetalleSueldo
+  detalle_aportes_descuentos: DetalleAportesDescuentos
+  totales: TotalesBoleta
+  fecha_lugar: FechaLugar
+}
+
+export interface BoletasMasivasResponse {
+  success: boolean
+  boletas?: BoletaPago[]
+  total?: number
+  errores?: string[]
+  message?: string
+}
+
+export const boletasApi = {
+  obtenerBoletasMasivas: async (mes: number, anio: number): Promise<BoletasMasivasResponse> => {
+    const response = await apiClient.get<BoletasMasivasResponse>(
+      `/api/boletas-pago/masivo/${mes}/${anio}`
+    )
+    return response.data
+  },
 }
 
 export default apiClient

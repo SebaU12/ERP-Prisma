@@ -5,12 +5,14 @@ import { AgGridReact } from 'ag-grid-react';
 import { ColDef, ModuleRegistry, AllCommunityModule, ValueFormatterParams } from 'ag-grid-community';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { RefreshCw, Download, Upload, Loader2 } from 'lucide-react';
+import { RefreshCw, Download, Upload, Loader2, UserPlus, UserX } from 'lucide-react';
 import {
 	useMatrizPorTipo,
 	useDescargarExcel,
 	useActualizacionMasiva,
 } from '@/hooks/useMatrizEmpleados';
+import { CrearEmpleadoModal } from './CrearEmpleadoModal';
+import { CesarEmpleadoModal } from './CesarEmpleadoModal';
 import { FullPageLoading } from '@/components/ui/loading-spinner';
 import { EmpleadoMatriz, TipoEmpleado } from '@/lib/api';
 import 'ag-grid-community/styles/ag-grid.css';
@@ -72,6 +74,8 @@ export function MatrizEmpleadosGrid({
 }: MatrizEmpleadosGridProps) {
 	const [tipoSeleccionado, setTipoSeleccionado] =
 		useState<TipoEmpleado>(tipoInicial);
+	const [showCrearModal, setShowCrearModal] = useState(false);
+	const [showCesarModal, setShowCesarModal] = useState(false);
 	const { data, isLoading, error, refetch, isFetching } =
 		useMatrizPorTipo(tipoSeleccionado);
 	const descargarExcel = useDescargarExcel();
@@ -547,7 +551,7 @@ export function MatrizEmpleadosGrid({
 						registrado{totalEmpleados !== 1 ? 's' : ''}
 					</p>
 				</div>
-				<div className="flex gap-2">
+				<div className="flex gap-2 flex-wrap">
 					<Button
 						onClick={handleRefresh}
 						disabled={isFetching}
@@ -575,7 +579,7 @@ export function MatrizEmpleadosGrid({
 					<Button
 						onClick={handleActualizacionMasiva}
 						disabled={actualizacionMasiva.isPending}
-						variant="default"
+						variant="outline"
 						size="sm"
 					>
 						{actualizacionMasiva.isPending ? (
@@ -583,7 +587,24 @@ export function MatrizEmpleadosGrid({
 						) : (
 							<Upload className="mr-2 h-4 w-4" />
 						)}
-						Actualizacion Masiva
+						Actualiz. Masiva
+					</Button>
+					<div className="w-px bg-gray-200 mx-1" />
+					<Button
+						onClick={() => setShowCrearModal(true)}
+						variant="default"
+						size="sm"
+					>
+						<UserPlus className="mr-2 h-4 w-4" />
+						Nuevo Empleado
+					</Button>
+					<Button
+						onClick={() => setShowCesarModal(true)}
+						variant="destructive"
+						size="sm"
+					>
+						<UserX className="mr-2 h-4 w-4" />
+						Cesar Empleado
 					</Button>
 					<input
 						ref={fileInputRef}
@@ -620,6 +641,16 @@ export function MatrizEmpleadosGrid({
 					? new Date(data.timestamp).toLocaleString('es-PE')
 					: 'No disponible'}
 			</div>
+
+			{showCrearModal && (
+				<CrearEmpleadoModal
+					tipoInicial={tipoSeleccionado !== 'CESADO' ? tipoSeleccionado : 'OPERATIVO'}
+					onClose={() => setShowCrearModal(false)}
+				/>
+			)}
+			{showCesarModal && (
+				<CesarEmpleadoModal onClose={() => setShowCesarModal(false)} />
+			)}
 		</div>
 	);
 }

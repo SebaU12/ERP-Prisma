@@ -1,0 +1,101 @@
+{
+  "anio": 2026,
+  "feriados": [
+    {
+      "fecha": "2026-01-01",
+      "dia": "Jueves",
+      "nombre": "Año Nuevo",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-04-02",
+      "dia": "Jueves",
+      "nombre": "Jueves Santo",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-04-03",
+      "dia": "Viernes",
+      "nombre": "Viernes Santo",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-05-01",
+      "dia": "Viernes",
+      "nombre": "Día del Trabajo",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-06-07",
+      "dia": "Domingo",
+      "nombre": "Batalla de Arica y Día de la Bandera",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-06-29",
+      "dia": "Lunes",
+      "nombre": "San Pedro y San Pablo",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-07-23",
+      "dia": "Jueves",
+      "nombre": "Día de la Fuerza Aérea del Perú",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-07-28",
+      "dia": "Martes",
+      "nombre": "Fiestas Patrias",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-07-29",
+      "dia": "Miércoles",
+      "nombre": "Fiestas Patrias",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-08-06",
+      "dia": "Jueves",
+      "nombre": "Batalla de Junín",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-08-30",
+      "dia": "Domingo",
+      "nombre": "Santa Rosa de Lima",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-10-08",
+      "dia": "Jueves",
+      "nombre": "Combate de Angamos",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-11-01",
+      "dia": "Domingo",
+      "nombre": "Día de Todos los Santos",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-12-08",
+      "dia": "Martes",
+      "nombre": "Inmaculada Concepción",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-12-09",
+      "dia": "Miércoles",
+      "nombre": "Batalla de Ayacucho",
+      "solo_sector_publico": false
+    },
+    {
+      "fecha": "2026-12-25",
+      "dia": "Viernes",
+      "nombre": "Navidad",
+      "solo_sector_publico": false
+    }
+  ]
+}

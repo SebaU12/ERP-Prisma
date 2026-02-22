@@ -10,6 +10,8 @@ import { rateLimiter } from './middleware/rateLimiter';
 import healthRoutes from './routes/health.routes';
 import empleadoRoutes from './routes/empleado.routes';
 import tareoRoutes from './routes/tareo.routes';
+import pagosRoutes from './routes/pagos.routes';
+import boletaPagoRoutes from './routes/boleta-pago.routes';
 
 dotenv.config();
 
@@ -29,6 +31,8 @@ app.use(rateLimiter);
 app.use('/api/health', healthRoutes);
 app.use('/api/empleados', empleadoRoutes);
 app.use('/api/tareos', tareoRoutes);
+app.use('/api/pagos', pagosRoutes);
+app.use('/api/boletas-pago', boletaPagoRoutes);
 
 app.get('/', (req, res) => {
   res.json({
@@ -39,6 +43,8 @@ app.get('/', (req, res) => {
       health: '/api/health',
       empleados: '/api/empleados',
       tareos: '/api/tareos',
+      pagos: '/api/pagos',
+      boletas_pago: '/api/boletas-pago',
       documentation: 'Ver README.md para documentacion completa'
     },
     timestamp: new Date().toISOString()
@@ -89,6 +95,14 @@ app.use((req, res) => {
         'POST /api/tareos/procesar-archivo/{drive_id}',
         'POST /api/tareos/parsear-archivo',
         'GET /api/tareos/ubicaciones'
+      ],
+      pagos: [
+        'POST /api/pagos/remuneracion-mensual/generar'
+      ],
+      boletas_pago: [
+        'GET /api/boletas-pago/{dni}/{mes}/{anio}',
+        'GET /api/boletas-pago/masivo/{mes}/{anio}',
+        'POST /api/boletas-pago/generar'
       ]
     },
     timestamp: new Date().toISOString()
@@ -133,6 +147,10 @@ Endpoints disponibles:
     POST /api/tareos/procesar-archivo/:drive_id
     POST /api/tareos/parsear-archivo
     GET  /api/tareos/ubicaciones
+    POST /api/pagos/remuneracion-mensual/generar
+    GET  /api/boletas-pago/:dni/:mes/:anio
+    GET  /api/boletas-pago/masivo/:mes/:anio
+    POST /api/boletas-pago/generar
 
 Fase 3 - Procesamiento XLSX implementado:
     - Descarga automatica de archivos desde Drive

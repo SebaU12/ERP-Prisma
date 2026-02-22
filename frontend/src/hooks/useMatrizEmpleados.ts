@@ -6,6 +6,9 @@ import {
 	type MatrizPersonalResponse,
 	type TipoEmpleado,
 	type ActualizacionMasivaResponse,
+	type CrearEmpleadoRequest,
+	type CrearEmpleadoResponse,
+	type CesarEmpleadoResponse,
 } from '@/lib/api';
 
 export const useMatrizEmpleados = (tipo?: TipoEmpleado) => {
@@ -70,5 +73,27 @@ export const useEmpleadosActivos = () => {
 		queryFn: empleadosApi.getEmpleadosActivos,
 		staleTime: 5 * 60 * 1000,
 		refetchOnWindowFocus: false,
+	});
+};
+
+export const useCrearEmpleado = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation<CrearEmpleadoResponse, Error, CrearEmpleadoRequest>({
+		mutationFn: (datos) => empleadosApi.crearEmpleado(datos),
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ['matriz-empleados'] });
+		},
+	});
+};
+
+export const useCesarEmpleado = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation<CesarEmpleadoResponse, Error, { dni: string; fecha_ceses: string }>({
+		mutationFn: ({ dni, fecha_ceses }) => empleadosApi.cesarEmpleado(dni, fecha_ceses),
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ['matriz-empleados'] });
+		},
 	});
 };

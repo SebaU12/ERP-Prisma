@@ -518,7 +518,10 @@ export class XlsxProcessorService {
 
     if (campo === 'dni') {
       const dniLimpio = valorStr.replace(/\D/g, '');
-      return dniLimpio.length >= 7 && dniLimpio.length <= 8 ? dniLimpio : null;
+      if (dniLimpio.length === 7) {
+        return dniLimpio.padStart(8, '0');
+      }
+      return dniLimpio.length === 8 ? dniLimpio : null;
     }
 
     if (campo === 'nombres' || campo === 'zona' || campo === 'placa' || campo === 'observaciones' || campo === 'cut' || campo === 'tipo_unidad') {

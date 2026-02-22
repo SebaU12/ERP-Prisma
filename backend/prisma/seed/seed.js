@@ -32,179 +32,488 @@ async function seedTiposEmpleado() {
   console.log('Tipos de empleado insertados correctamente');
 }
 
-async function seedEmployeesForTareo() {
-  console.log('Iniciando seed de empleados para tareo...');
+async function seedEmpleadosMDSL() {
+  console.log('Creando empleados MDSL...');
 
   const empleadosData = [
     {
-      dni: '44915903',
-      apellido_paterno: 'GARCIA',
-      apellido_materno: 'LOPEZ',
-      nombres: 'CARLOS ALBERTO',
-      fecha_nacimiento: new Date('1985-03-15'),
+      dni: '42209640',
+      apellido_paterno: 'GABRIEL',
+      apellido_materno: 'MENDOZA',
+      nombres: 'JESUS JUAN',
+      fecha_nacimiento: new Date('1983-12-25'),
       sexo: 'M',
-      estado_civil: 'CASADO',
-      banco_haberes: 'BANCO DE CREDITO DEL PERU',
-      numero_cuenta_haberes: '1931234567890',
-      cci_haberes: '00219300123456789012',
-      banco_cts: 'BBVA CONTINENTAL',
-      cuenta_cts: '00110123456789012',
-      cci_cts: '01101100123456789050'
+      estado_civil: 'SOLTERO',
+      nacionalidad: 'PERUANA',
+      cargo_ocupacion: 'OPERADOR PROFESIONAL DE MAQUINARIA',
+      area: 'OPERACIONES',
+      ubicacion: 'MDSL',
+      turno: '',
+      fecha_ingreso: new Date('2025-05-15'),
+      fecha_ingreso_planilla: new Date('2025-05-28'),
+      estado: 'PLANILLA',
+      direccion: 'AV.LOS CISNES MZ.Z LT.23 HUACHIPA LIMA-LIMA-ATE',
+      movil: '928748612',
+      f_16_ficha_registral: 'X',
+      decl_jurada_domicilio: 'X',
+      copia_dni: '22/11/2025',
+      copia_brevete: 'A III-B',
+      fecha_vencimiento_brevete: new Date('2027-06-22'),
+      carnet_sanidad: 'No registra',
+      curriculum_vitae: 'X',
+      alta_sunat: 'X',
+      anexo_ii_contrato: 'X',
+      cargo_politica_salarial: 'Por Necesidad de Mercado',
+      tipo_contrato: 'X',
+      vencimiento_contrato: '31/12/2025',
+      contratos: [
+        { numero: 1, fecha: '28/05/2025' },
+        { numero: 2, fecha: '01/09/2025' }
+      ],
+      hijos: { rango_0_3: 0, rango_3_6: 0, rango_6_9: 0, rango_9_12: 0 },
+      remuneracion_basico: 2800.00,
+      asignacion_familiar: 113.00,
+      afp: 'PRIMA',
+      scui_spp: '606731JGMRD2',
+      comision: 'MIXTA',
+      fi_spp: '11/07/2017',
+      banco_cuenta_haberes: 'BBVA',
+      cuenta_haberes: '00110579020235708026',
+      cci_cuenta_haberes: '011-579-000235708026-02'
     },
     {
-      dni: '8464680',
-      apellido_paterno: 'RODRIGUEZ',
-      apellido_materno: 'SILVA',
+      dni: '15727831',
+      apellido_paterno: 'GIRON',
+      apellido_materno: 'RIVERA',
       nombres: 'MIGUEL ANGEL',
-      fecha_nacimiento: new Date('1980-07-22'),
+      fecha_nacimiento: new Date('1972-08-24'),
       sexo: 'M',
       estado_civil: 'SOLTERO',
-      banco_haberes: 'BBVA',
-      numero_cuenta_haberes: '0011234567890123',
-      cci_haberes: '01101100123456789013',
+      nacionalidad: 'PERUANA',
+      cargo_ocupacion: 'OPERADOR PROFESIONAL DE MAQUINARIA',
+      area: 'OPERACIONES',
+      ubicacion: 'MDSL',
+      turno: '',
+      fecha_ingreso: new Date('2023-06-05'),
+      fecha_ingreso_planilla: new Date('2023-06-15'),
+      estado: 'PLANILLA',
+      direccion: 'LEONCIO PRADO 385- HUAURA - HUACHO-LIMA',
+      movil: '904677169',
+      f_16_ficha_registral: 'X',
+      decl_jurada_domicilio: 'X',
+      copia_dni: '06/10/2030',
+      copia_brevete: 'A III-B',
+      fecha_vencimiento_brevete: new Date('2027-10-06'),
+      carnet_sanidad: 'No registra',
+      curriculum_vitae: 'X',
+      alta_sunat: 'X',
+      anexo_ii_contrato: 'X',
+      cargo_politica_salarial: 'Por Necesidad de Mercado',
+      tipo_contrato: 'X',
+      vencimiento_contrato: '31/12/2025',
+      contratos: [
+        { numero: 1, fecha: '15/06/2023' },
+        { numero: 2, fecha: '01/10/2023' },
+        { numero: 3, fecha: '01/01/2024' },
+        { numero: 4, fecha: '01/04/2024' },
+        { numero: 5, fecha: '01/09/2024' },
+        { numero: 6, fecha: '01/01/2025' },
+        { numero: 7, fecha: '01/04/2025' },
+        { numero: 8, fecha: '01/07/2025' }
+      ],
+      hijos: { rango_0_3: 0, rango_3_6: 0, rango_6_9: 0, rango_9_12: 0 },
+      remuneracion_basico: 2800.00,
+      asignacion_familiar: 113.00,
+      afp: 'PROFUTURO',
+      scui_spp: '565331MGROE0',
+      comision: 'MIXTA',
+      fi_spp: '12/10/2000',
+      banco_cuenta_haberes: 'BBVA',
+      cuenta_haberes: '00110579010217666219',
+      cci_cuenta_haberes: '01157900021766621901',
       banco_cts: 'BBVA CONTINENTAL',
-      cuenta_cts: '00110123456789013',
-      cci_cts: '01101100123456789051'
+      cuenta_cts: '00110579020715932139'
     },
     {
-      dni: '46978347',
-      apellido_paterno: 'MENDOZA',
-      apellido_materno: 'TORRES',
+      dni: '75500890',
+      apellido_paterno: 'CUSQUE',
+      apellido_materno: 'HUMAN',
+      nombres: 'SEGUNDO FELIPE',
+      fecha_nacimiento: new Date('1998-02-19'),
+      sexo: 'M',
+      estado_civil: 'SOLTERO',
+      nacionalidad: 'PERUANA',
+      cargo_ocupacion: 'TECNICO OPERADOR DE SISTEMA DE COMPACTACION',
+      area: 'OPERACIONES',
+      ubicacion: 'MDSL',
+      turno: '',
+      fecha_ingreso: new Date('2025-06-25'),
+      fecha_ingreso_planilla: new Date('2025-07-01'),
+      estado: 'PLANILLA',
+      direccion: 'CASERIO PAITORAN PIURA-HUANCABAMBA-HUARMACA',
+      movil: '982421803',
+      f_16_ficha_registral: 'FALTA',
+      decl_jurada_domicilio: 'FALTA',
+      copia_dni: '14/05/2035',
+      carnet_sanidad: 'No registra',
+      curriculum_vitae: 'X',
+      alta_sunat: 'X',
+      anexo_ii_contrato: 'X',
+      cargo_politica_salarial: 'Por Necesidad de Mercado',
+      tipo_contrato: null,
+      vencimiento_contrato: '31/12/2025',
+      contratos: [
+        { numero: 1, fecha: '01/07/2025' },
+        { numero: 2, fecha: '01/10/2025' }
+      ],
+      hijos: { rango_0_3: 0, rango_3_6: 0, rango_6_9: 0, rango_9_12: 0 },
+      remuneracion_basico: 1500.00,
+      asignacion_familiar: 113.00,
+      afp: 'INTEGRA',
+      scui_spp: '658431SCHQM2',
+      comision: 'MIXTA',
+      fi_spp: '30/04/2021',
+      banco_cuenta_haberes: 'BBVA',
+      cuenta_haberes: '00110579040236436585',
+      cci_cuenta_haberes: '01157900023643658504'
+    },
+    {
+      dni: '40114807',
+      apellido_paterno: 'BALDEON',
+      apellido_materno: 'ROJAS',
+      nombres: 'CESAR AUGUSTO',
+      fecha_nacimiento: new Date('1978-03-15'),
+      sexo: 'M',
+      estado_civil: 'SOLTERO',
+      nacionalidad: 'PERUANA',
+      cargo_ocupacion: 'OPERADOR PROFESIONAL DE MAQUINARIA',
+      area: 'OPERACIONES',
+      ubicacion: 'MDSL',
+      turno: '',
+      fecha_ingreso: new Date('2019-08-01'),
+      fecha_ingreso_planilla: new Date('2019-09-26'),
+      estado: 'PLANILLA',
+      direccion: 'JR MARIANO MELGAR MZ Q LOTE 14 PJ MATEO PUMACAHUA -SANTIAGO DE SURCO-LIMA-LIMA',
+      movil: '907103950',
+      f_16_ficha_registral: 'X',
+      decl_jurada_domicilio: 'X',
+      copia_dni: '18/02/2028',
+      copia_brevete: 'A III-C',
+      fecha_vencimiento_brevete: new Date('2027-11-14'),
+      carnet_sanidad: '08/09/2022',
+      ante_policiales_fecha_emision: new Date('2020-07-02'),
+      ante_penales_fecha_emision: new Date('2019-05-02'),
+      curriculum_vitae: 'X',
+      alta_sunat: 'X',
+      dni_hijos: 'X',
+      certificados: 'C. ESTUDIOS',
+      anexo_ii_contrato: 'X',
+      cargo_politica_salarial: 'Por Necesidad de Mercado',
+      tipo_contrato: 'X',
+      vencimiento_contrato: '31/12/2025',
+      contratos: [
+        { numero: 1, fecha: '26/09/2019' },
+        { numero: 2, fecha: '01/01/2020' },
+        { numero: 3, fecha: '01/02/2020' },
+        { numero: 4, fecha: '01/05/2020' },
+        { numero: 5, fecha: '01/01/2021' },
+        { numero: 6, fecha: '01/07/2021' },
+        { numero: 7, fecha: '01/01/2022' },
+        { numero: 8, fecha: '01/04/2022' },
+        { numero: 9, fecha: '01/01/2023' },
+        { numero: 10, fecha: '01/07/2023' },
+        { numero: 11, fecha: '01/01/2024' },
+        { numero: 12, fecha: '01/04/2024' },
+        { numero: 13, fecha: '01/09/2024' },
+        { numero: 14, fecha: '01/01/2025' },
+        { numero: 15, fecha: '01/04/2025' },
+        { numero: 16, fecha: '01/07/2025' }
+      ],
+      hijos: { rango_0_3: 0, rango_3_6: 0, rango_6_9: 0, rango_9_12: 0 },
+      remuneracion_basico: 2800.00,
+      asignacion_familiar: 113.00,
+      afp: 'PRIMA',
+      scui_spp: '585621CBRDA4',
+      comision: 'MIXTA',
+      fi_spp: '29/02/2012',
+      banco_cuenta_haberes: 'BAN BIF',
+      cuenta_haberes: '8028397263',
+      cci_cuenta_haberes: '03850710802839726307',
+      banco_cts: 'INTERBANK',
+      cuenta_cts: '2003386268950'
+    },
+    {
+      dni: '07492126',
+      apellido_paterno: 'OSCCO',
+      apellido_materno: 'VARGAS',
+      nombres: 'BENJAMIN',
+      fecha_nacimiento: new Date('1971-03-26'),
+      sexo: 'M',
+      estado_civil: 'SOLTERO',
+      nacionalidad: 'PERUANA',
+      cargo_ocupacion: 'OPERADOR PROFESIONAL DE MAQUINARIA',
+      area: 'OPERACIONES',
+      ubicacion: 'MDSL',
+      turno: '',
+      fecha_ingreso: new Date('2022-06-12'),
+      fecha_ingreso_planilla: new Date('2022-06-27'),
+      estado: 'PLANILLA',
+      direccion: 'PSJ.CARLOS BONDY 2080 LIMA-LIMA-LA VICTORIA',
+      movil: '981555353',
+      f_16_ficha_registral: 'X',
+      decl_jurada_domicilio: 'X',
+      copia_dni: '07/02/2027',
+      copia_brevete: 'A III-C',
+      fecha_vencimiento_brevete: new Date('2027-09-19'),
+      carnet_sanidad: '07/09/2022',
+      ante_policiales_fecha_emision: new Date('2021-06-25'),
+      curriculum_vitae: 'X',
+      alta_sunat: 'X',
+      anexo_ii_contrato: 'X',
+      cargo_politica_salarial: 'Por Necesidad de Mercado',
+      tipo_contrato: 'X',
+      vencimiento_contrato: '31/12/2025',
+      contratos: [
+        { numero: 1, fecha: '27/06/2022' },
+        { numero: 2, fecha: '01/10/2022' },
+        { numero: 3, fecha: '01/01/2023' },
+        { numero: 4, fecha: '01/10/2023' },
+        { numero: 5, fecha: '01/01/2024' },
+        { numero: 6, fecha: '01/04/2024' },
+        { numero: 7, fecha: '01/09/2024' },
+        { numero: 8, fecha: '01/01/2025' },
+        { numero: 9, fecha: '01/04/2025' },
+        { numero: 10, fecha: '01/07/2025' }
+      ],
+      hijos: { rango_0_3: 0, rango_3_6: 0, rango_6_9: 0, rango_9_12: 0 },
+      remuneracion_basico: 2800.00,
+      asignacion_familiar: 0,
+      afp: 'SNP',
+      banco_cuenta_haberes: 'BBVA',
+      cuenta_haberes: '00110579080204649862',
+      cci_cuenta_haberes: '01157900020464986208',
+      banco_cts: 'BAN BIF',
+      cuenta_cts: '8025813509'
+    },
+    {
+      dni: '42715604',
+      apellido_paterno: 'BAZAN',
+      apellido_materno: 'LOAYZA',
+      nombres: 'MARCO ANTONIO',
+      fecha_nacimiento: new Date('1984-09-15'),
+      sexo: 'M',
+      estado_civil: 'SOLTERO',
+      nacionalidad: 'PERUANA',
+      cargo_ocupacion: 'OPERADOR PROFESIONAL DE MAQUINARIA',
+      area: 'OPERACIONES',
+      ubicacion: 'MDSL',
+      turno: '',
+      fecha_ingreso: new Date('2019-06-11'),
+      fecha_ingreso_planilla: new Date('2019-06-11'),
+      estado: 'PLANILLA',
+      direccion: 'ASENT H 1 DE JUNIO MZ X LOTE 25- SAN JUAN DE MIRAFLORES-LIMA-LIMA',
+      movil: '950156520',
+      f_16_ficha_registral: 'X',
+      decl_jurada_domicilio: 'X',
+      copia_dni: '15/02/2025',
+      copia_brevete: 'A III-B',
+      fecha_vencimiento_brevete: new Date('2027-12-20'),
+      carnet_sanidad: '17/05/2024',
+      ante_policiales_fecha_emision: new Date('2020-07-01'),
+      curriculum_vitae: 'X',
+      alta_sunat: 'X',
+      dni_hijos: 'X',
+      anexo_ii_contrato: 'X',
+      cargo_politica_salarial: 'Por Necesidad de Mercado',
+      tipo_contrato: 'X',
+      vencimiento_contrato: '31/12/2025',
+      contratos: [
+        { numero: 1, fecha: '23/07/2019' },
+        { numero: 2, fecha: '01/04/2020' },
+        { numero: 3, fecha: '01/01/2021' },
+        { numero: 4, fecha: '01/07/2021' },
+        { numero: 5, fecha: '01/01/2022' },
+        { numero: 6, fecha: '01/04/2022' },
+        { numero: 7, fecha: '01/01/2023' },
+        { numero: 8, fecha: '01/07/2023' },
+        { numero: 9, fecha: '01/01/2024' },
+        { numero: 10, fecha: '01/07/2024' },
+        { numero: 11, fecha: '01/01/2025' },
+        { numero: 12, fecha: '01/04/2025' },
+        { numero: 13, fecha: '01/07/2025' }
+      ],
+      hijos: { rango_0_3: 0, rango_3_6: 0, rango_6_9: 0, rango_9_12: 0 },
+      remuneracion_basico: 2800.00,
+      asignacion_familiar: 113.00,
+      afp: 'PROFUTURO',
+      scui_spp: '609381MBLAY3',
+      comision: 'MIXTA',
+      fi_spp: '18/05/2011',
+      banco_cuenta_haberes: 'BAN BIF',
+      cuenta_haberes: '8016625479',
+      cci_cuenta_haberes: '03810110801662547928',
+      banco_cts: 'BBVA CONTINENTAL',
+      cuenta_cts: '00110057770732744534'
+    },
+    {
+      dni: '09969104',
+      apellido_paterno: 'MONTERO',
+      apellido_materno: 'CAHUAYA',
       nombres: 'JOSE LUIS',
-      fecha_nacimiento: new Date('1978-12-10'),
-      sexo: 'M',
-      estado_civil: 'CASADO',
-      banco_haberes: 'INTERBANK',
-      numero_cuenta_haberes: '2001234567890',
-      cci_haberes: '00320300123456789014',
-      banco_cts: 'INTERBANK',
-      cuenta_cts: '2001234567891',
-      cci_cts: '00320300123456789052'
-    },
-    {
-      dni: '45742894',
-      apellido_paterno: 'FERNANDEZ',
-      apellido_materno: 'RAMIREZ',
-      nombres: 'PEDRO ANTONIO',
-      fecha_nacimiento: new Date('1982-05-18'),
-      sexo: 'M',
-      estado_civil: 'DIVORCIADO',
-      banco_haberes: 'SCOTIABANK',
-      numero_cuenta_haberes: '7001234567890',
-      cci_haberes: '00970900123456789015',
-      banco_cts: 'SCOTIABANK',
-      cuenta_cts: '7001234567891',
-      cci_cts: '00970900123456789053'
-    },
-    {
-      dni: '32487284',
-      apellido_paterno: 'VARGAS',
-      apellido_materno: 'MORALES',
-      nombres: 'RICHARD DANIEL',
-      fecha_nacimiento: new Date('1987-11-03'),
+      fecha_nacimiento: new Date('1971-05-06'),
       sexo: 'M',
       estado_civil: 'SOLTERO',
-      banco_haberes: 'BANCO DE CREDITO DEL PERU',
-      numero_cuenta_haberes: '1931234567891',
-      cci_haberes: '00219300123456789016',
-      banco_cts: 'BANCO DE CREDITO DEL PERU',
-      cuenta_cts: '1931234567892',
-      cci_cts: '00219300123456789054'
-    },
-    {
-      dni: '42641201',
-      apellido_paterno: 'CASTILLO',
-      apellido_materno: 'HERRERA',
-      nombres: 'ALBERTO MANUEL',
-      fecha_nacimiento: new Date('1984-09-25'),
-      sexo: 'M',
-      estado_civil: 'CASADO',
-      banco_haberes: 'BBVA',
-      numero_cuenta_haberes: '0011234567890124',
-      cci_haberes: '01101100123456789017',
+      nacionalidad: 'PERUANA',
+      cargo_ocupacion: 'OPERADOR PROFESIONAL DE MAQUINARIA',
+      area: 'OPERACIONES',
+      ubicacion: 'MDSL',
+      turno: '',
+      fecha_ingreso: new Date('2024-05-06'),
+      fecha_ingreso_planilla: new Date('2024-05-09'),
+      estado: 'PLANILLA',
+      direccion: 'CALLE 27 DE NOVIEMBRE 686 P.JOVEN EL CARMEN LIMA-LIMA-COMAS',
+      movil: '995156766',
+      f_16_ficha_registral: 'X',
+      decl_jurada_domicilio: 'X',
+      copia_dni: '14/06/2026',
+      copia_brevete: 'A III-C',
+      fecha_vencimiento_brevete: new Date('2027-05-11'),
+      carnet_sanidad: 'No registra',
+      curriculum_vitae: 'X',
+      alta_sunat: 'X',
+      anexo_ii_contrato: 'X',
+      cargo_politica_salarial: 'Por Necesidad de Mercado',
+      tipo_contrato: 'X',
+      vencimiento_contrato: '31/12/2025',
+      contratos: [
+        { numero: 1, fecha: '09/05/2024' },
+        { numero: 2, fecha: '01/09/2024' },
+        { numero: 3, fecha: '01/01/2025' },
+        { numero: 4, fecha: '01/04/2025' },
+        { numero: 5, fecha: '01/07/2025' }
+      ],
+      hijos: { rango_0_3: 0, rango_3_6: 0, rango_6_9: 0, rango_9_12: 0 },
+      remuneracion_basico: 2800.00,
+      asignacion_familiar: 113.00,
+      afp: 'PROFUTURO',
+      scui_spp: '560571JMCTU8',
+      comision: 'FLUJO',
+      fi_spp: '28/05/1998',
+      banco_cuenta_haberes: 'BBVA',
+      cuenta_haberes: '00110579000221886029',
+      cci_cuenta_haberes: '01157900022188602900',
       banco_cts: 'BBVA CONTINENTAL',
-      cuenta_cts: '00110123456789014',
-      cci_cts: '01101100123456789055'
+      cuenta_cts: '00110579030724046990'
     },
     {
-      dni: '45546335',
-      apellido_paterno: 'JIMENEZ',
-      apellido_materno: 'SANTOS',
-      nombres: 'FRANCISCO JAVIER',
-      fecha_nacimiento: new Date('1979-04-12'),
-      sexo: 'M',
-      estado_civil: 'CASADO',
-      banco_haberes: 'INTERBANK',
-      numero_cuenta_haberes: '2001234567891',
-      cci_haberes: '00320300123456789018',
-      banco_cts: 'INTERBANK',
-      cuenta_cts: '2001234567893',
-      cci_cts: '00320300123456789056'
-    },
-    {
-      dni: '42144710',
-      apellido_paterno: 'PAREDES',
-      apellido_materno: 'GUTIERREZ',
-      nombres: 'EDWIN CARLOS',
-      fecha_nacimiento: new Date('1986-01-30'),
+      dni: '45061836',
+      apellido_paterno: 'PRIETO',
+      apellido_materno: 'MONZON',
+      nombres: 'WILLIAN ALAN',
+      fecha_nacimiento: new Date('1988-04-01'),
       sexo: 'M',
       estado_civil: 'SOLTERO',
-      banco_haberes: 'SCOTIABANK',
-      numero_cuenta_haberes: '7001234567891',
-      cci_haberes: '00970900123456789019',
-      banco_cts: 'SCOTIABANK',
-      cuenta_cts: '7001234567892',
-      cci_cts: '00970900123456789057'
+      nacionalidad: 'PERUANA',
+      cargo_ocupacion: 'OPERADOR PROFESIONAL DE MAQUINARIA',
+      area: 'OPERACIONES',
+      ubicacion: 'MDSL',
+      turno: '',
+      fecha_ingreso: new Date('2020-10-24'),
+      fecha_ingreso_planilla: new Date('2020-11-27'),
+      estado: 'PLANILLA',
+      direccion: 'LAS FLORES DE VILLA MZ M1 LOTE 31- SAN JUAN DE MIRAFLORES-LIMA-LIMA',
+      movil: '962208956',
+      f_16_ficha_registral: 'X',
+      decl_jurada_domicilio: 'X',
+      copia_dni: '03/05/2029',
+      copia_brevete: 'A III-C',
+      fecha_vencimiento_brevete: new Date('2026-07-27'),
+      carnet_sanidad: '11/11/2022',
+      curriculum_vitae: 'X',
+      alta_sunat: 'X',
+      dni_hijos: 'X',
+      anexo_ii_contrato: 'X',
+      cargo_politica_salarial: 'Por Necesidad de Mercado',
+      tipo_contrato: 'X',
+      vencimiento_contrato: '31/12/2025',
+      contratos: [
+        { numero: 1, fecha: '27/11/2020' },
+        { numero: 2, fecha: '01/03/2021' },
+        { numero: 3, fecha: '01/07/2021' },
+        { numero: 4, fecha: '01/01/2022' },
+        { numero: 5, fecha: '01/04/2022' },
+        { numero: 6, fecha: '01/01/2023' },
+        { numero: 7, fecha: '01/07/2023' },
+        { numero: 8, fecha: '01/01/2024' },
+        { numero: 9, fecha: '01/04/2024' },
+        { numero: 10, fecha: '01/09/2024' },
+        { numero: 11, fecha: '01/01/2025' },
+        { numero: 12, fecha: '01/04/2025' },
+        { numero: 13, fecha: '01/07/2025' }
+      ],
+      hijos: { rango_0_3: 0, rango_3_6: 0, rango_6_9: 0, rango_9_12: 0 },
+      remuneracion_basico: 2800.00,
+      asignacion_familiar: 113.00,
+      afp: 'SNP',
+      banco_cuenta_haberes: 'BAN BIF',
+      cuenta_haberes: '8020392416',
+      cci_cuenta_haberes: '03841510802039241663',
+      banco_cts: 'BAN BIF',
+      cuenta_cts: '8021553839'
     },
     {
-      dni: '80394103',
-      apellido_paterno: 'QUISPE',
-      apellido_materno: 'MAMANI',
-      nombres: 'WALTER JOSE',
-      fecha_nacimiento: new Date('1983-08-14'),
-      sexo: 'M',
-      estado_civil: 'CASADO',
-      banco_haberes: 'BANCO DE CREDITO DEL PERU',
-      numero_cuenta_haberes: '1931234567892',
-      cci_haberes: '00219300123456789020',
-      banco_cts: 'BANCO DE CREDITO DEL PERU',
-      cuenta_cts: '1931234567894',
-      cci_cts: '00219300123456789058'
-    },
-    {
-      dni: '7500624',
-      apellido_paterno: 'HUAMAN',
-      apellido_materno: 'CONDORI',
-      nombres: 'MARIO CESAR',
-      fecha_nacimiento: new Date('1981-06-07'),
-      sexo: 'M',
-      estado_civil: 'DIVORCIADO',
-      banco_haberes: 'BBVA',
-      numero_cuenta_haberes: '0011234567890125',
-      cci_haberes: '01101100123456789021',
-      banco_cts: 'BBVA CONTINENTAL',
-      cuenta_cts: '00110123456789015',
-      cci_cts: '01101100123456789059'
-    },
-    {
-      dni: '41467881',
+      dni: '42443366',
       apellido_paterno: 'TORRES',
-      apellido_materno: 'ESPINOZA',
-      nombres: 'ROBERTO CARLOS',
-      fecha_nacimiento: new Date('1988-02-20'),
+      apellido_materno: 'HUAYHUALLA',
+      nombres: 'JORGE ARMANDO',
+      fecha_nacimiento: new Date('1984-04-21'),
       sexo: 'M',
       estado_civil: 'SOLTERO',
-      banco_haberes: 'INTERBANK',
-      numero_cuenta_haberes: '2001234567892',
-      cci_haberes: '00320300123456789022',
-      banco_cts: 'INTERBANK',
-      cuenta_cts: '2001234567895',
-      cci_cts: '00320300123456789060'
+      nacionalidad: 'PERUANA',
+      cargo_ocupacion: 'OPERADOR PROFESIONAL DE MAQUINARIA',
+      area: 'OPERACIONES',
+      ubicacion: 'MDSL',
+      turno: '',
+      fecha_ingreso: new Date('2022-07-12'),
+      fecha_ingreso_planilla: new Date('2022-08-01'),
+      estado: 'PLANILLA',
+      direccion: 'MZ.9 LT.15 ASOC.VILLA DE JESUS LIMA-LIMA-VILLA EL SALVADOR',
+      movil: '955163660',
+      f_16_ficha_registral: 'X',
+      decl_jurada_domicilio: 'X',
+      copia_dni: '25/04/2027',
+      copia_brevete: 'A III-B',
+      fecha_vencimiento_brevete: new Date('2029-12-30'),
+      carnet_sanidad: '22/06/2022',
+      curriculum_vitae: 'X',
+      alta_sunat: 'X',
+      anexo_ii_contrato: 'X',
+      cargo_politica_salarial: 'Por Necesidad de Mercado',
+      tipo_contrato: 'X',
+      vencimiento_contrato: '31/12/2025',
+      contratos: [
+        { numero: 1, fecha: '01/08/2022' },
+        { numero: 2, fecha: '01/11/2022' },
+        { numero: 3, fecha: '01/05/2023' },
+        { numero: 4, fecha: '01/07/2023' },
+        { numero: 5, fecha: '01/01/2024' },
+        { numero: 6, fecha: '01/04/2024' },
+        { numero: 7, fecha: '01/09/2024' },
+        { numero: 8, fecha: '01/01/2025' },
+        { numero: 9, fecha: '01/04/2025' },
+        { numero: 10, fecha: '01/07/2025' }
+      ],
+      hijos: { rango_0_3: 0, rango_3_6: 0, rango_6_9: 0, rango_9_12: 0 },
+      remuneracion_basico: 2800.00,
+      asignacion_familiar: 0,
+      afp: 'SNP',
+      banco_cuenta_haberes: 'BAN BIF',
+      cuenta_haberes: '8022260819',
+      cci_cuenta_haberes: '03841510802226081963',
+      banco_cts: 'BAN BIF',
+      cuenta_cts: '8025813746'
     }
   ];
-
-  const afpOptions = ['HABITAT', 'INTEGRA', 'PRIMA', 'PROFUTURO'];
-  const fondoInversionOptions = ['FONDO 0', 'FONDO 1', 'FONDO 2', 'FONDO 3'];
 
   for (const empleadoData of empleadosData) {
     console.log(`Procesando empleado: ${empleadoData.nombres} (${empleadoData.dni})`);
@@ -217,7 +526,7 @@ async function seedEmployeesForTareo() {
         nombres: empleadoData.nombres,
         fecha_nacimiento: empleadoData.fecha_nacimiento,
         sexo: empleadoData.sexo,
-        nacionalidad: 'PERUANA',
+        nacionalidad: empleadoData.nacionalidad,
         estado_civil: empleadoData.estado_civil
       }
     });
@@ -226,14 +535,14 @@ async function seedEmployeesForTareo() {
       data: {
         empleado_id: empleado.id,
         tipo_empleado_id: 1,
-        cargo_ocupacion: 'CHOFER DE RESIDUOS SOLIDOS',
-        area: 'OPERACIONES',
-        ubicacion: 'PUENTE PIEDRA',
-        turno: 'DIA',
-        fecha_ingreso: new Date('2023-01-15'),
-        fecha_ingreso_planilla: new Date('2023-02-01'),
-        estado: 'ACTIVO',
-        cargo_politica_salarial: 'CONDUCTOR OPERATIVO - NIVEL B',
+        cargo_ocupacion: empleadoData.cargo_ocupacion,
+        area: empleadoData.area,
+        ubicacion: empleadoData.ubicacion,
+        turno: empleadoData.turno || null,
+        fecha_ingreso: empleadoData.fecha_ingreso,
+        fecha_ingreso_planilla: empleadoData.fecha_ingreso_planilla,
+        estado: empleadoData.estado,
+        cargo_politica_salarial: empleadoData.cargo_politica_salarial || null,
         fecha_ceses: null
       }
     });
@@ -241,116 +550,105 @@ async function seedEmployeesForTareo() {
     await prisma.contacto.create({
       data: {
         empleado_id: empleado.id,
-        direccion: `Av. Principal ${Math.floor(Math.random() * 999) + 100}, Puente Piedra, Lima`,
-        telefono_movil: `9${Math.floor(Math.random() * 89999999) + 10000000}`,
+        direccion: empleadoData.direccion,
+        telefono_movil: empleadoData.movil || null,
         telefono_fijo: null,
-        email_personal: `${empleadoData.nombres.toLowerCase().replace(/\s+/g, '.')}@gmail.com`,
+        email_personal: null,
         email_corporativo: null,
-        contacto_emergencia_nombre: 'FAMILIAR DE CONTACTO',
-        contacto_emergencia_telefono: `9${Math.floor(Math.random() * 89999999) + 10000000}`,
-        contacto_emergencia_relacion: 'ESPOSA'
+        contacto_emergencia_nombre: null,
+        contacto_emergencia_telefono: null,
+        contacto_emergencia_relacion: null
       }
     });
 
-    const fechaDni = new Date('2024-01-15');
-    const fechaCarnetSanidad = new Date('2024-06-15');
-    
     await prisma.documentacion.create({
       data: {
         empleado_id: empleado.id,
-        f16_ficha_registral: 'X',
-        decl_jurada_domicilio: 'X',
-        copia_dni: `${fechaDni.getMonth() + 1}/${fechaDni.getDate()}/${fechaDni.getFullYear()}`,
-        copia_brevete: ['A II-a', 'A III-C', 'B IIc'][Math.floor(Math.random() * 3)],
-        fecha_vencimiento_brevete: new Date('2026-12-31'),
-        carnet_sanidad: `${fechaCarnetSanidad.getMonth() + 1}/${fechaCarnetSanidad.getDate()}/${fechaCarnetSanidad.getFullYear()}`,
-        ante_policiales_fecha_emision: new Date('2024-01-10'),
-        ante_penales_fecha_emision: new Date('2024-01-10'),
-        ante_judiciales_fecha_emision: new Date('2024-01-10'),
-        curriculum_vitae: 'X',
-        alta_sunat: 'X',
-        dni_hijos: empleadoData.estado_civil === 'CASADO' ? 'X' : null,
-        certificados: 'Certificado de Manejo Defensivo',
-        anexo_ii_contrato: 'X'
+        f16_ficha_registral: empleadoData.f_16_ficha_registral || null,
+        decl_jurada_domicilio: empleadoData.decl_jurada_domicilio || null,
+        copia_dni: empleadoData.copia_dni || null,
+        copia_brevete: empleadoData.copia_brevete || null,
+        fecha_vencimiento_brevete: empleadoData.fecha_vencimiento_brevete || null,
+        carnet_sanidad: empleadoData.carnet_sanidad || null,
+        ante_policiales_fecha_emision: empleadoData.ante_policiales_fecha_emision || null,
+        ante_penales_fecha_emision: empleadoData.ante_penales_fecha_emision || null,
+        ante_judiciales_fecha_emision: empleadoData.ante_judiciales_fecha_emision || null,
+        curriculum_vitae: empleadoData.curriculum_vitae || null,
+        alta_sunat: empleadoData.alta_sunat || null,
+        dni_hijos: empleadoData.dni_hijos || null,
+        certificados: empleadoData.certificados || null,
+        anexo_ii_contrato: empleadoData.anexo_ii_contrato || null
       }
     });
 
-    await prisma.contrato.create({
-      data: {
-        empleado_id: empleado.id,
-        numero_contrato: 1,
-        tipo_contrato: 'PLAZO FIJO',
-        fecha_inicio: new Date('2023-01-15'),
-        fecha_vencimiento: new Date('2025-01-14'),
-        estado: 'VIGENTE',
-        observaciones: 'Contrato inicial de trabajo',
-        salario_contrato: 1500.00
-      }
-    });
+    for (const contrato of empleadoData.contratos) {
+      const parseFecha = (fechaStr) => {
+        const [dia, mes, anio] = fechaStr.split('/');
+        return new Date(parseInt(anio), parseInt(mes) - 1, parseInt(dia));
+      };
 
-    const afpSeleccionada = afpOptions[Math.floor(Math.random() * afpOptions.length)];
-    const fondoInversionSeleccionado = fondoInversionOptions[Math.floor(Math.random() * fondoInversionOptions.length)];
+      await prisma.contrato.create({
+        data: {
+          empleado_id: empleado.id,
+          numero_contrato: contrato.numero,
+          tipo_contrato: 'PLAZO FIJO',
+          fecha_inicio: parseFecha(contrato.fecha),
+          fecha_vencimiento: null,
+          estado: 'VIGENTE',
+          observaciones: null,
+          salario_contrato: null
+        }
+      });
+    }
 
+    const tipoPension = empleadoData.afp === 'SNP' ? 'SNP' : 'SPP';
+    
     await prisma.fondosPension.create({
       data: {
         empleado_id: empleado.id,
-        tipo_pension: 'AFP',
-        afp_nombre: afpSeleccionada,
-        numero_cuspp: `${empleadoData.dni}001`,
-        fecha_afiliacion: new Date('2023-02-01'),
-        comision_porcentaje: 1.25,
-        seguro_porcentaje: 1.36,
-        fondo_tipo: 'TIPO 2',
-        fondo_inversion_spp: fondoInversionSeleccionado,
+        tipo_pension: tipoPension,
+        afp_nombre: empleadoData.afp !== 'SNP' ? empleadoData.afp : null,
+        numero_cuspp: empleadoData.scui_spp || null,
+        fecha_afiliacion: empleadoData.fecha_ingreso_planilla,
+        comision_porcentaje: null,
+        seguro_porcentaje: null,
+        fondo_tipo: null,
+        fondo_inversion_spp: empleadoData.fi_spp || null,
         aporte_voluntario: 0,
         estado: 'ACTIVO'
       }
     });
 
-    const sueldoBasico = 1500.00 + (Math.floor(Math.random() * 10) * 100);
-    const asignacionFamiliar = empleadoData.estado_civil === 'CASADO' ? 102.50 : 0;
-
     await prisma.salario.create({
       data: {
         empleado_id: empleado.id,
-        sueldo_basico: sueldoBasico,
-        asignacion_familiar: asignacionFamiliar,
+        sueldo_basico: empleadoData.remuneracion_basico,
+        asignacion_familiar: empleadoData.asignacion_familiar,
         bonificacion_especial: 0,
-        horas_extra_autorizadas: 8,
-        tarifa_hora_extra: 12.50,
-        bonificacion_movilidad: 150.00,
-        bonificacion_alimentacion: 200.00,
+        horas_extra_autorizadas: 0,
+        tarifa_hora_extra: null,
+        bonificacion_movilidad: 0,
+        bonificacion_alimentacion: 0,
         otros_ingresos: 0,
         descuento_tardanzas: 0,
         descuento_faltas: 0,
         prestamos_empresa: 0,
         otros_descuentos: 0,
-        fecha_vigencia_desde: new Date('2023-02-01'),
+        fecha_vigencia_desde: empleadoData.fecha_ingreso_planilla,
         fecha_vigencia_hasta: null,
         estado: 'VIGENTE'
       }
     });
 
-    const hijosData = empleadoData.estado_civil === 'CASADO' ? {
-      rango_0_3: Math.floor(Math.random() * 2),
-      rango_3_6: Math.floor(Math.random() * 2),
-      rango_6_9: Math.floor(Math.random() * 2),
-      rango_9_12: Math.floor(Math.random() * 2)
-    } : {
-      rango_0_3: 0,
-      rango_3_6: 0,
-      rango_6_9: 0,
-      rango_9_12: 0
-    };
-
     await prisma.informacionHijos.create({
       data: {
         empleado_id: empleado.id,
-        rango_0_3: hijosData.rango_0_3,
-        rango_3_6: hijosData.rango_3_6,
-        rango_6_9: hijosData.rango_6_9,
-        rango_9_12: hijosData.rango_9_12,
-        total_hijos: hijosData.rango_0_3 + hijosData.rango_3_6 + hijosData.rango_6_9 + hijosData.rango_9_12,
+        rango_0_3: empleadoData.hijos.rango_0_3,
+        rango_3_6: empleadoData.hijos.rango_3_6,
+        rango_6_9: empleadoData.hijos.rango_6_9,
+        rango_9_12: empleadoData.hijos.rango_9_12,
+        total_hijos: empleadoData.hijos.rango_0_3 + empleadoData.hijos.rango_3_6 + 
+                     empleadoData.hijos.rango_6_9 + empleadoData.hijos.rango_9_12,
         fecha_actualizacion: new Date(),
         observaciones: null
       }
@@ -359,12 +657,12 @@ async function seedEmployeesForTareo() {
     await prisma.informacionBancaria.create({
       data: {
         empleado_id: empleado.id,
-        banco: empleadoData.banco_haberes,
-        numero_cuenta: empleadoData.numero_cuenta_haberes,
-        cci: empleadoData.cci_haberes,
-        banco_cts: empleadoData.banco_cts,
-        cuenta_cts: empleadoData.cuenta_cts,
-        cci_cts: empleadoData.cci_cts,
+        banco: empleadoData.banco_cuenta_haberes,
+        numero_cuenta: empleadoData.cuenta_haberes,
+        cci: empleadoData.cci_cuenta_haberes,
+        banco_cts: empleadoData.banco_cts || null,
+        cuenta_cts: empleadoData.cuenta_cts || null,
+        cci_cts: empleadoData.cci_cts || null,
         descuento_judicial: null,
         estado: 'ACTIVO'
       }
@@ -373,347 +671,77 @@ async function seedEmployeesForTareo() {
     console.log(`Empleado ${empleadoData.nombres} registrado exitosamente con DNI ${empleadoData.dni}`);
   }
 
-  console.log('Seed de empleados completado exitosamente');
-  console.log('DNIs registrados:', empleadosData.map(e => e.dni).join(', '));
+  console.log('Seed de empleados MDSL completado exitosamente');
 }
 
-async function seedEmpleadosEspecificos() {
-  console.log('Creando empleados operativos...');
+async function seedPayrollConfig() {
+  console.log('Insertando configuracion de planilla...');
 
-  const empleado1 = await prisma.empleado.create({
-    data: {
-      dni: '16801286',
-      apellido_paterno: 'GONZALES',
-      apellido_materno: 'FARRO',
-      nombres: 'CESAR',
-      fecha_nacimiento: new Date('1976-02-07'),
-      sexo: 'M',
-      nacionalidad: 'PERUANA',
-      estado_civil: 'SOLTERO',
-      informacion_laboral: {
-        create: {
-          tipo_empleado_id: 1,
-          cargo_ocupacion: 'CHOFER DE RESIDUOS INDUSTRIALES',
-          area: 'OPERACIONES',
-          ubicacion: 'SEDAPAL',
-          turno: '',
-          fecha_ingreso: new Date('2012-02-07'),
-          fecha_ingreso_planilla: new Date('2012-07-02'),
-          estado: 'PLANILLA',
-          cargo_politica_salarial: null,
-          fecha_ceses: null
-        }
-      },
-      contacto: {
-        create: {
-          direccion: 'URB. LAS MORERAS AV.LA PAZ LA PERLA-CALLAO',
-          telefono_movil: '999437970',
-          telefono_fijo: null,
-          email_personal: null,
-          email_corporativo: null,
-          contacto_emergencia_nombre: null,
-          contacto_emergencia_telefono: null,
-          contacto_emergencia_relacion: null
-        }
-      },
-      documentacion: {
-        create: {
-          f16_ficha_registral: 'X',
-          decl_jurada_domicilio: 'X',
-          copia_dni: '02/11/2028',
-          copia_brevete: 'A III-C',
-          fecha_vencimiento_brevete: new Date('2027-02-23'),
-          carnet_sanidad: '14/07/2024',
-          ante_policiales_fecha_emision: new Date('2016-04-05'),
-          ante_penales_fecha_emision: new Date('2016-10-06'),
-          ante_judiciales_fecha_emision: null,
-          curriculum_vitae: 'X',
-          alta_sunat: 'X',
-          dni_hijos: 'X',
-          certificados: '-',
-          anexo_ii_contrato: 'X'
-        }
-      },
-      contratos: {
-        create: {
-          numero_contrato: 1,
-          tipo_contrato: 'INDETERMINADO',
-          fecha_inicio: new Date('2012-07-02'),
-          fecha_vencimiento: null,
-          estado: 'VIGENTE',
-          observaciones: '',
-          motivo_renovacion: null,
-          salario_contrato: null
-        }
-      },
-      salarios: {
-        create: {
-          sueldo_basico: 2800.00,
-          asignacion_familiar: 0,
-          bonificacion_especial: 0,
-          horas_extra_autorizadas: 0,
-          tarifa_hora_extra: null,
-          bonificacion_movilidad: 0,
-          bonificacion_alimentacion: 0,
-          otros_ingresos: 0,
-          descuento_tardanzas: 0,
-          descuento_faltas: 0,
-          prestamos_empresa: 0,
-          otros_descuentos: 0,
-          fecha_vigencia_desde: new Date('2012-07-02'),
-          fecha_vigencia_hasta: null,
-          estado: 'VIGENTE'
-        }
-      },
-      fondos_pension: {
-        create: {
-          tipo_pension: 'SNP',
-          afp_nombre: null,
-          numero_cuspp: null,
-          fecha_afiliacion: null,
-          comision_porcentaje: null,
-          seguro_porcentaje: null,
-          fondo_tipo: null,
-          fondo_inversion_spp: null,
-          aporte_voluntario: 0,
-          estado: 'ACTIVO'
-        }
-      },
-      informacion_hijos: {
-        create: {
-          rango_0_3: 1,
-          rango_3_6: 0,
-          rango_6_9: 0,
-          rango_9_12: 0,
-          total_hijos: 1,
-          fecha_actualizacion: new Date(),
-          observaciones: null
-        }
-      },
-      informacion_bancaria: {
-        create: {
-          banco: 'BANCO DE CREDITO DEL PERU',
-          numero_cuenta: '1931234567893',
-          cci: '00219300123456789023',
-          banco_cts: 'BBVA CONTINENTAL',
-          cuenta_cts: '00110123456789016',
-          cci_cts: '01101100123456789061',
-          descuento_judicial: null,
-          estado: 'ACTIVO'
-        }
+  await prisma.payrollConfig.createMany({
+    data: [
+      {
+        nombre: 'Config Legal Base',
+        tasas_legales: {
+          snp_onp: 0.13,
+          essalud: 0.09,
+          bonificacion_gratificacion: 0.09
+        },
+        vigente_desde: new Date('2025-01-01'),
+        vigente_hasta: null
       }
-    }
+    ],
+    skipDuplicates: true
   });
 
-  console.log('Creando empleado cesado (EXTERNO)...');
+  console.log('Configuracion de planilla insertada correctamente');
+}
 
-  const empleado2 = await prisma.empleado.create({
-    data: {
-      dni: '76575417',
-      apellido_paterno: 'VASQUEZ',
-      apellido_materno: 'GAMA',
-      nombres: 'JEAN FRANCI',
-      fecha_nacimiento: new Date('1995-11-05'),
-      sexo: null,
-      nacionalidad: null,
-      estado_civil: null,
-      informacion_laboral: {
-        create: {
-          tipo_empleado_id: 1,
-          cargo_ocupacion: 'AYUDANTE',
-          area: 'OPERACIONES',
-          ubicacion: 'MDLO',
-          turno: null,
-          fecha_ingreso: new Date('2016-04-01'),
-          fecha_ingreso_planilla: null,
-          estado: 'EXTERNO',
-          cargo_politica_salarial: null,
-          fecha_ceses: null
-        }
+async function seedAfpTasas() {
+  console.log('Insertando tasas AFP...');
+
+  await prisma.afpTasa.createMany({
+    data: [
+      {
+        afp_nombre: 'HABITAT',
+        fp: 0.10,
+        seguro: 0.0137,
+        comision_ra: 0.0147,
+        comision_mixta: 0.0,
+        vigencia_desde: new Date('2025-01-01'),
+        vigencia_hasta: null
       },
-      contacto: {
-        create: {
-          direccion: 'MARQUEZ MZ 50 C LOTE 15- CALLAO',
-          telefono_movil: null,
-          telefono_fijo: null,
-          email_personal: null,
-          email_corporativo: null,
-          contacto_emergencia_nombre: null,
-          contacto_emergencia_telefono: null,
-          contacto_emergencia_relacion: null
-        }
+      {
+        afp_nombre: 'INTEGRA',
+        fp: 0.10,
+        seguro: 0.0137,
+        comision_ra: 0.0155,
+        comision_mixta: 0.0,
+        vigencia_desde: new Date('2025-01-01'),
+        vigencia_hasta: null
       },
-      documentacion: {
-        create: {
-          f16_ficha_registral: null,
-          decl_jurada_domicilio: null,
-          copia_dni: null,
-          copia_brevete: null,
-          fecha_vencimiento_brevete: new Date('2021-06-17'),
-          carnet_sanidad: null,
-          ante_policiales_fecha_emision: null,
-          ante_penales_fecha_emision: null,
-          ante_judiciales_fecha_emision: null,
-          curriculum_vitae: null,
-          alta_sunat: null,
-          dni_hijos: null,
-          certificados: null,
-          anexo_ii_contrato: null
-        }
+      {
+        afp_nombre: 'PROFUTURO',
+        fp: 0.10,
+        seguro: 0.0137,
+        comision_ra: 0.0169,
+        comision_mixta: 0.0,
+        vigencia_desde: new Date('2025-01-01'),
+        vigencia_hasta: null
       },
-      salarios: {
-        create: {
-          sueldo_basico: 1200.00,
-          asignacion_familiar: 0,
-          bonificacion_especial: 0,
-          horas_extra_autorizadas: 0,
-          tarifa_hora_extra: null,
-          bonificacion_movilidad: 0,
-          bonificacion_alimentacion: 0,
-          otros_ingresos: 0,
-          descuento_tardanzas: 0,
-          descuento_faltas: 0,
-          prestamos_empresa: 0,
-          otros_descuentos: 0,
-          fecha_vigencia_desde: new Date('2016-04-01'),
-          fecha_vigencia_hasta: null,
-          estado: 'VIGENTE'
-        }
-      },
-      fondos_pension: {
-        create: {
-          tipo_pension: 'SPP',
-          afp_nombre: 'PRIMA',
-          numero_cuspp: '76575417001',
-          fecha_afiliacion: new Date('2016-04-01'),
-          comision_porcentaje: 1.47,
-          seguro_porcentaje: 1.36,
-          fondo_tipo: 'TIPO 2',
-          fondo_inversion_spp: 'FONDO 2',
-          aporte_voluntario: 0,
-          estado: 'ACTIVO'
-        }
-      },
-      informacion_bancaria: {
-        create: {
-          banco: 'BBVA',
-          numero_cuenta: '0011234567890126',
-          cci: '01101100123456789024',
-          banco_cts: 'BBVA CONTINENTAL',
-          cuenta_cts: '00110123456789017',
-          cci_cts: '01101100123456789062',
-          descuento_judicial: null,
-          estado: 'ACTIVO'
-        }
+      {
+        afp_nombre: 'PRIMA',
+        fp: 0.10,
+        seguro: 0.0137,
+        comision_ra: 0.0160,
+        comision_mixta: 0.0,
+        vigencia_desde: new Date('2025-01-01'),
+        vigencia_hasta: null
       }
-    }
+    ],
+    skipDuplicates: true
   });
 
-  console.log('Creando empleado cesado (PLANILLA)...');
-
-  const empleado3 = await prisma.empleado.create({
-    data: {
-      dni: '25458443',
-      apellido_paterno: 'URIOL',
-      apellido_materno: 'FAJARDO',
-      nombres: 'ANIBAL RAFAEL',
-      fecha_nacimiento: new Date('1966-09-07'),
-      sexo: null,
-      nacionalidad: 'PERUANA',
-      estado_civil: 'SOLTERO',
-      informacion_laboral: {
-        create: {
-          tipo_empleado_id: 1,
-          cargo_ocupacion: 'CHOFER',
-          area: 'OPERACIONES',
-          ubicacion: 'VENTANILLA',
-          turno: null,
-          fecha_ingreso: new Date('2020-07-12'),
-          fecha_ingreso_planilla: new Date('2020-08-20'),
-          estado: 'PLANILLA',
-          cargo_politica_salarial: 'Por Necesidad de Mercado',
-          fecha_ceses: new Date('2020-08-31')
-        }
-      },
-      contacto: {
-        create: {
-          direccion: 'URB. ALBINO HERRERA MZ. O-1 LT. 7 -CALLAO-CALLAO',
-          telefono_movil: null,
-          telefono_fijo: null,
-          email_personal: null,
-          email_corporativo: null,
-          contacto_emergencia_nombre: null,
-          contacto_emergencia_telefono: null,
-          contacto_emergencia_relacion: null
-        }
-      },
-      documentacion: {
-        create: {
-          f16_ficha_registral: 'FALTA',
-          decl_jurada_domicilio: 'FALTA',
-          copia_dni: 'FALTA',
-          copia_brevete: 'FALTA',
-          fecha_vencimiento_brevete: null,
-          carnet_sanidad: 'FALTA',
-          ante_policiales_fecha_emision: null,
-          ante_penales_fecha_emision: null,
-          ante_judiciales_fecha_emision: null,
-          curriculum_vitae: 'FALTA',
-          alta_sunat: 'X',
-          dni_hijos: 'X',
-          certificados: null,
-          anexo_ii_contrato: null
-        }
-      },
-      salarios: {
-        create: {
-          sueldo_basico: 2500.00,
-          asignacion_familiar: 0,
-          bonificacion_especial: 0,
-          horas_extra_autorizadas: 0,
-          tarifa_hora_extra: null,
-          bonificacion_movilidad: 0,
-          bonificacion_alimentacion: 0,
-          otros_ingresos: 0,
-          descuento_tardanzas: 0,
-          descuento_faltas: 0,
-          prestamos_empresa: 0,
-          otros_descuentos: 0,
-          fecha_vigencia_desde: new Date('2020-08-20'),
-          fecha_vigencia_hasta: new Date('2020-08-31'),
-          estado: 'INACTIVO'
-        }
-      },
-      fondos_pension: {
-        create: {
-          tipo_pension: 'SPP',
-          afp_nombre: 'PROFUTURO',
-          numero_cuspp: '25458443001',
-          fecha_afiliacion: new Date('2020-08-20'),
-          comision_porcentaje: 1.69,
-          seguro_porcentaje: 1.36,
-          fondo_tipo: 'TIPO 2',
-          fondo_inversion_spp: 'FONDO 2',
-          aporte_voluntario: 0,
-          estado: 'ACTIVO'
-        }
-      },
-      informacion_bancaria: {
-        create: {
-          banco: 'INTERBANK',
-          numero_cuenta: '2001234567893',
-          cci: '00320300123456789025',
-          banco_cts: 'INTERBANK',
-          cuenta_cts: '2001234567896',
-          cci_cts: '00320300123456789063',
-          descuento_judicial: null,
-          estado: 'ACTIVO'
-        }
-      }
-    }
-  });
-
-  console.log(`Empleados especificos creados: ${empleado1.id}, ${empleado2.id}, ${empleado3.id}`);
+  console.log('Tasas AFP insertadas correctamente');
 }
 
 async function main() {
@@ -724,6 +752,10 @@ async function main() {
     await prisma.tareoEmpleado.deleteMany({});
     await prisma.tareo.deleteMany({});
     await prisma.tareoConfiguracion.deleteMany({});
+    await prisma.remuneracionMensual.deleteMany({});
+    await prisma.movimientoPlanilla.deleteMany({});
+    await prisma.afpTasa.deleteMany({});
+    await prisma.payrollConfig.deleteMany({});
     await prisma.informacionBancaria.deleteMany({});
     await prisma.informacionHijos.deleteMany({});
     await prisma.salario.deleteMany({});
@@ -735,10 +767,11 @@ async function main() {
     await prisma.empleado.deleteMany({});
 
     await seedTiposEmpleado();
-    await seedEmployeesForTareo();
-    await seedEmpleadosEspecificos();
+    await seedEmpleadosMDSL();
+    await seedPayrollConfig();
+    await seedAfpTasas();
 
-    console.log('Seed completado exitosamente!');
+    console.log('Seed completado exitosamente');
   } catch (error) {
     console.error('Error en el seed:', error);
     throw error;

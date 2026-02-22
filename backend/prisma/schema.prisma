@@ -41,6 +41,7 @@ model Empleado {
   informacion_bancaria InformacionBancaria?
   tareo_empleados     TareoEmpleado[]
   remuneraciones_mensuales RemuneracionMensual[]
+  movimientos_planilla MovimientoPlanilla[]
 
   @@index([apellido_paterno, apellido_materno], map: "idx_empleados_apellidos")
   @@index([apellido_paterno, apellido_materno, nombres], map: "idx_empleados_nombre_completo")
@@ -211,12 +212,12 @@ model InformacionHijos {
 model InformacionBancaria {
   id                 Int      @id @default(autoincrement())
   empleado_id        Int      @unique
-  banco              String   @db.VarChar(50)
-  numero_cuenta      String   @db.VarChar(30)
-  cci                String   @db.VarChar(20)
-  banco_cts          String?  @db.VarChar(50)
-  cuenta_cts         String?  @db.VarChar(30)
-  cci_cts            String?  @db.VarChar(20)
+  banco              String   @db.VarChar(100)
+  numero_cuenta      String   @db.VarChar(100)
+  cci                String   @db.VarChar(100)
+  banco_cts          String?  @db.VarChar(100)
+  cuenta_cts         String?  @db.VarChar(100)
+  cci_cts            String?  @db.VarChar(100)
   descuento_judicial Decimal? @db.Decimal(10, 2)
   estado             String   @default("ACTIVO") @db.VarChar(20)
   created_at         DateTime @default(now())
@@ -341,4 +342,62 @@ model RemuneracionMensual {
   @@index([empleado_id], map: "idx_remuneracion_mensual_empleado")
   @@index([mes, anio], map: "idx_remuneracion_mensual_mes_anio")
   @@map("remuneracion_mensual")
+}
+
+model PayrollConfig {
+  id             Int      @id @default(autoincrement())
+  nombre         String   @db.VarChar(100)
+  tasas_legales  Json
+  vigente_desde  DateTime @db.Date
+  vigente_hasta  DateTime? @db.Date
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  @@index([vigente_desde, vigente_hasta], map: "idx_payroll_config_vigencia")
+  @@map("payroll_config")
+}
+
+model AfpTasa {
+  id             Int      @id @default(autoincrement())
+  afp_nombre     String   @db.VarChar(50)
+  fp             Decimal  @db.Decimal(6, 5)
+  seguro         Decimal  @db.Decimal(6, 5)
+  comision_ra    Decimal  @db.Decimal(6, 5)
+  comision_mixta Decimal  @db.Decimal(6, 5)
+  vigencia_desde DateTime @db.Date
+  vigencia_hasta DateTime? @db.Date
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  @@index([afp_nombre], map: "idx_afp_tasas_nombre")
+  @@index([vigencia_desde, vigencia_hasta], map: "idx_afp_tasas_vigencia")
+  @@map("afp_tasas")
+}
+
+model MovimientoPlanilla {
+  id                    Int       @id @default(autoincrement())
+  empleado_id           Int
+  mes                   Int
+  anio                  Int
+  feriados              Decimal?  @default(0) @db.Decimal(10, 2)
+  horas_extras          Decimal?  @default(0) @db.Decimal(10, 2)
+  grati                 Decimal?  @default(0) @db.Decimal(10, 2)
+  grati_truncas         Decimal?  @default(0) @db.Decimal(10, 2)
+  vacac_truncas         Decimal?  @default(0) @db.Decimal(10, 2)
+  vacac                 Decimal?  @default(0) @db.Decimal(10, 2)
+  bonific_extraord_trunca Decimal? @default(0) @db.Decimal(10, 2)
+  bonific_extraord_remun  Decimal? @default(0) @db.Decimal(10, 2)
+  quinta_categoria      Decimal?  @default(0) @db.Decimal(10, 2)
+  dscto_judicial        Decimal?  @default(0) @db.Decimal(10, 2)
+  descto_inasist        Decimal?  @default(0) @db.Decimal(10, 2)
+  prestamos             Decimal?  @default(0) @db.Decimal(10, 2)
+  tardanzas             Decimal?  @default(0) @db.Decimal(10, 2)
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @updatedAt
+  empleado              Empleado  @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+
+  @@unique([empleado_id, mes, anio])
+  @@index([mes, anio], map: "idx_mov_planilla_mes_anio")
+  @@index([empleado_id], map: "idx_mov_planilla_empleado")
+  @@map("movimientos_planilla")
 }
