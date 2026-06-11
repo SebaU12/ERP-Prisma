@@ -112,3 +112,5 @@ yarn-error.log*
 
 # production artifacts
 /dist/
+
+tareos/

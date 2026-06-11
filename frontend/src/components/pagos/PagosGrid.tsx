@@ -16,6 +16,8 @@ import {
 	FileSpreadsheet,
 	Users,
 	FileText,
+	Pin,
+	Landmark,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,8 +26,11 @@ import {
 	useDescargarPlanillaExcel,
 	useActualizarPlanillaExcel,
 } from '@/hooks/usePagos';
+import { useAfpTasas } from '@/hooks/useAfpTasas';
 import { BoletasModal } from '@/components/pagos/BoletasModal';
-import type { PagosGenerarResultado, ResultadoActualizacionPlanilla } from '@/lib/api';
+import { AfpTasasModal } from '@/components/pagos/AfpTasasModal';
+import { bancosApi } from '@/lib/api';
+import type { PagosGenerarResultado, ResultadoActualizacionPlanilla, AfpNombre } from '@/lib/api';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 
@@ -196,6 +201,121 @@ function ActualizarResultBanner({
 	);
 }
 
+// ─── AFP Tasas summary table ──────────────────────────────────────────────────
+
+const AFP_NOMBRES: AfpNombre[] = ['HABITAT', 'INTEGRA', 'PROFUTURO', 'PRIMA'];
+
+const AFP_HEADER_COLORS: Record<AfpNombre, string> = {
+	HABITAT:   'bg-green-200 text-green-900',
+	INTEGRA:   'bg-gray-100 text-gray-800',
+	PROFUTURO: 'bg-blue-200 text-blue-900',
+	PRIMA:     'bg-orange-300 text-orange-900',
+};
+
+function pct(v: number) {
+	return `${(v * 100).toFixed(2)}%`;
+}
+
+interface AfpTasasTableProps {
+	mes: number;
+	anio: number;
+}
+
+function AfpTasasTable({ mes, anio }: AfpTasasTableProps) {
+	const { data, isLoading } = useAfpTasas(mes, anio);
+
+	const tasaMap = Object.fromEntries(
+		(data?.data ?? []).map((t) => [t.afp_nombre, t])
+	) as Record<AfpNombre, (typeof data)['data'][number] | undefined>;
+
+	const rows: { label: string; getValue: (afp: AfpNombre) => string; bold?: boolean; topBorder?: boolean }[] = [
+		{ label: 'F.P.',      getValue: (a) => { const t = tasaMap[a]; return t ? pct(t.fp) : '—'; } },
+		{ label: 'I.P.S.S.', getValue: () => '0.00%' },
+		{ label: 'SEGURO',   getValue: (a) => { const t = tasaMap[a]; return t ? pct(t.seguro) : '—'; } },
+		{ label: 'COMIS MIX',getValue: (a) => { const t = tasaMap[a]; return t ? pct(t.comision_mixta) : '—'; } },
+		{ label: 'COMIS R.A.',getValue: (a) => { const t = tasaMap[a]; return t ? pct(t.comision_ra) : '—'; } },
+		{
+			label: 'TOTAL', bold: true, topBorder: true,
+			getValue: (a) => {
+				const t = tasaMap[a];
+				return t ? pct(t.fp + t.seguro + t.comision_ra) : '—';
+			},
+		},
+		{
+			label: 'TOTAL M.', bold: true,
+			getValue: (a) => {
+				const t = tasaMap[a];
+				return t ? pct(t.fp + t.seguro + t.comision_mixta) : '—';
+			},
+		},
+		{
+			label: 'TOTAL R.', bold: true,
+			getValue: (a) => {
+				const t = tasaMap[a];
+				return t ? pct(t.fp + t.seguro + t.comision_ra) : '—';
+			},
+		},
+	];
+
+	if (isLoading) {
+		return (
+			<div className="flex items-center gap-2 py-3 px-4 text-text-secondary text-xs">
+				<Loader2 className="h-3.5 w-3.5 animate-spin" />
+				Cargando tasas AFP...
+			</div>
+		);
+	}
+
+	if (!data?.data?.length) return null;
+
+	return (
+		<div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+			<table className="w-full text-xs border-collapse">
+				<thead>
+					<tr>
+						<th className="border border-gray-300 bg-gray-50 px-3 py-1.5 text-left font-semibold text-gray-600 w-28" />
+						{AFP_NOMBRES.map((nombre, i) => (
+							<th
+								key={nombre}
+								className={`border border-gray-300 px-3 py-1.5 text-center font-bold ${AFP_HEADER_COLORS[nombre]}`}
+							>
+								<div className="text-gray-400 font-normal text-[10px] mb-0.5">{i + 1}</div>
+								{nombre}
+							</th>
+						))}
+					</tr>
+				</thead>
+				<tbody>
+					{rows.map((row) => (
+						<tr
+							key={row.label}
+							className={row.topBorder ? 'border-t-2 border-gray-400' : ''}
+						>
+							<td
+								className={`border border-gray-200 px-3 py-1 bg-gray-50 ${
+									row.bold ? 'font-bold text-gray-800' : 'text-gray-600'
+								}`}
+							>
+								{row.label}
+							</td>
+							{AFP_NOMBRES.map((nombre) => (
+								<td
+									key={nombre}
+									className={`border border-gray-200 px-3 py-1 text-right font-mono ${
+										row.bold ? 'font-bold text-gray-800 bg-gray-50' : 'text-gray-700'
+									}`}
+								>
+									{row.getValue(nombre)}
+								</td>
+							))}
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	);
+}
+
 // ─── Main grid component ──────────────────────────────────────────────────────
 
 export function PagosGrid() {
@@ -205,6 +325,8 @@ export function PagosGrid() {
 	const [generarResult, setGenerarResult] = useState<PagosGenerarResultado | null>(null);
 	const [actualizarResult, setActualizarResult] = useState<ResultadoActualizacionPlanilla | null>(null);
 	const [boletasOpen, setBoletasOpen] = useState(false);
+	const [tasasOpen, setTasasOpen] = useState(false);
+	const [bancosLoading, setBancosLoading] = useState(false);
 
 	const gridRef = useRef<AgGridReact>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -243,6 +365,26 @@ export function PagosGrid() {
 				onError: (err) => alert(`Error al generar planilla: ${err.message}`),
 			}
 		);
+	};
+
+	const handleFormatosBancos = async () => {
+		setBancosLoading(true);
+		try {
+			const blob = await bancosApi.descargarFormatos(mes, anio);
+			const url = window.URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = `Formatos_Bancos_${MESES[mes - 1]}_${anio}.zip`;
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			window.URL.revokeObjectURL(url);
+		} catch (err: unknown) {
+			const msg = err instanceof Error ? err.message : 'Error al generar formatos';
+			alert(`Error: ${msg}`);
+		} finally {
+			setBancosLoading(false);
+		}
 	};
 
 	const handleDescargar = () => {
@@ -357,6 +499,31 @@ export function PagosGrid() {
 						Generar Boleta
 					</Button>
 
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={handleFormatosBancos}
+						disabled={bancosLoading}
+						className="border-blue-200 text-blue-700 hover:bg-blue-50"
+					>
+						{bancosLoading ? (
+							<Loader2 className="mr-2 h-4 w-4 animate-spin" />
+						) : (
+							<Landmark className="mr-2 h-4 w-4" />
+						)}
+						Formato Bancos
+					</Button>
+
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={() => setTasasOpen(true)}
+						className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+					>
+						<Pin className="mr-2 h-4 w-4" />
+						Tasas AFP
+					</Button>
+
 					<input
 						ref={fileInputRef}
 						type="file"
@@ -374,6 +541,9 @@ export function PagosGrid() {
 			{actualizarResult && (
 				<ActualizarResultBanner result={actualizarResult} onClose={() => setActualizarResult(null)} />
 			)}
+
+			{/* AFP Tasas summary table */}
+			<AfpTasasTable mes={mes} anio={anio} />
 
 			{/* Grid */}
 			<div className="bg-white rounded-lg shadow-sm">
@@ -423,6 +593,8 @@ export function PagosGrid() {
 								animateRows
 								rowSelection="multiple"
 								suppressRowClickSelection
+								enableCellTextSelection={true}
+								ensureDomOrder={true}
 							/>
 						</div>
 					</>
@@ -434,6 +606,14 @@ export function PagosGrid() {
 					mes={mes}
 					anio={anio}
 					onClose={() => setBoletasOpen(false)}
+				/>
+			)}
+
+			{tasasOpen && (
+				<AfpTasasModal
+					mes={mes}
+					anio={anio}
+					onClose={() => setTasasOpen(false)}
 				/>
 			)}
 		</div>

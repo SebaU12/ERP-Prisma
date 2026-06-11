@@ -12,16 +12,21 @@ export interface ResultadoProcesamientoPlanilla {
 
 export class PagosExcelProcessorService {
   
-  private static readonly FILA_INICIO_DATOS = 7;
-  
+  // Nueva estructura: datos desde fila 26, cabeceras en filas 22-24
+  private static readonly FILA_INICIO_DATOS = 26;
+
+  // DNI identificador: columna AQ (tabla resumen, fila 24 cabecera, fila 26+ datos)
+  private static readonly COLUMNA_DNI = 'AQ';
+
+  // Columnas editables en la nueva estructura
   private static readonly COLUMNAS_EDITABLES = {
-    'K': 'feriados',
-    'L': 'horas_extras',
-    'M': 'gratificacion',
-    'N': 'gratificacion_trunca',
-    'O': 'vacaciones',
-    'P': 'vacaciones_truncas',
-    'Z': 'quinta_categoria',
+    'I':  'feriados',
+    'J':  'horas_extras',
+    'K':  'gratificacion',
+    'L':  'gratificacion_trunca',
+    'M':  'vacaciones_truncas',
+    'N':  'vacaciones',
+    'T':  'quinta_categoria',
     'AA': 'descuento_judicial',
     'AB': 'descuento_inasistencias',
     'AC': 'prestamos',
@@ -77,9 +82,9 @@ export class PagosExcelProcessorService {
       console.log(`Procesando planilla Excel: ${range.e.r - this.FILA_INICIO_DATOS + 1} filas de datos`);
 
       for (let row = this.FILA_INICIO_DATOS; row <= range.e.r; row++) {
-        const dniCell = worksheet[`C${row}`];
-        
-        if (!dniCell || !dniCell.v || String(dniCell.v).trim() === '' || 
+        const dniCell = worksheet[`${this.COLUMNA_DNI}${row}`];
+
+        if (!dniCell || !dniCell.v || String(dniCell.v).trim() === '' ||
             String(dniCell.v).toUpperCase().includes('TOTAL')) {
           continue;
         }

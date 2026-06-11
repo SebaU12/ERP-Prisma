@@ -13,6 +13,8 @@ function parseDate(str: string | null | undefined): Date | null {
 
 export function DashboardStats() {
 	const { data, isLoading, error } = useMatrizEmpleados();
+	const { data: opData } = useMatrizEmpleados('OPERATIVO');
+	const { data: admData } = useMatrizEmpleados('ADMINISTRATIVO');
 
 	if (isLoading) {
 		return (
@@ -51,10 +53,8 @@ export function DashboardStats() {
 	const empleados = data?.data?.empleados ?? [];
 	const activos = empleados.filter((e) => e.estado !== 'CESADO');
 
-	const operativos = activos.filter((e) => e.estado === 'OPERATIVO').length;
-	const administrativos = activos.filter(
-		(e) => e.estado === 'ADMINISTRATIVO'
-	).length;
+	const operativos = opData?.data?.totalEmpleados ?? 0;
+	const administrativos = admData?.data?.totalEmpleados ?? 0;
 
 	// Contratos por vencer (≤30 days)
 	const today = new Date();

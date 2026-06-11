@@ -115,11 +115,7 @@ function BoletaRow({ boleta, index, selected, onToggle }: BoletaRowProps) {
 
 	const handlePreview = useCallback(() => {
 		setPreviewing(true);
-		try {
-			previewBoleta(boleta);
-		} finally {
-			setTimeout(() => setPreviewing(false), 500);
-		}
+		previewBoleta(boleta).finally(() => setPreviewing(false));
 	}, [boleta]);
 
 	return (
@@ -201,23 +197,20 @@ export function BoletasModal({ mes, anio, onClose }: BoletasModalProps) {
 	const handleDownloadAll = useCallback(() => {
 		if (!hasData) return;
 		setDownloading(true);
-		try { downloadAllBoletas(boletas, mesNombre, anio); }
-		finally { setTimeout(() => setDownloading(false), 500); }
+		downloadAllBoletas(boletas, mesNombre, anio).finally(() => setDownloading(false));
 	}, [boletas, mesNombre, anio, hasData]);
 
 	const handlePrintAll = useCallback(() => {
 		if (!hasData) return;
 		setPrinting(true);
-		try { printBoletas(boletas); }
-		finally { setTimeout(() => setPrinting(false), 500); }
+		printBoletas(boletas).finally(() => setPrinting(false));
 	}, [boletas, hasData]);
 
 	const handlePrintSelected = useCallback(() => {
 		const subset = boletas.filter((b) => selectedDnis.has(b.datos_trabajador.dni));
 		if (subset.length === 0) return;
 		setPrintingSelected(true);
-		try { printBoletas(subset); }
-		finally { setTimeout(() => setPrintingSelected(false), 500); }
+		printBoletas(subset).finally(() => setPrintingSelected(false));
 	}, [boletas, selectedDnis]);
 
 	// ── Backdrop click ────────────────────────────────────────────────────────

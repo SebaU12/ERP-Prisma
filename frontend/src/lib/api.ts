@@ -470,6 +470,16 @@ export interface PagosActualizarResponse {
   timestamp: string
 }
 
+export const bancosApi = {
+  descargarFormatos: async (mes: number, anio: number): Promise<Blob> => {
+    const response = await apiClient.get(
+      `/api/pagos/formatos-bancos?mes=${mes}&anio=${anio}`,
+      { responseType: 'blob' }
+    )
+    return response.data
+  },
+}
+
 export const pagosApi = {
   generarPlanilla: async (params: PagosGenerarParams): Promise<PagosGenerarResponse> => {
     const response = await apiClient.post<PagosGenerarResponse>(
@@ -581,6 +591,120 @@ export interface BoletasMasivasResponse {
   errores?: string[]
   message?: string
 }
+
+// ─── AFP Tasas ────────────────────────────────────────────────────────────────
+
+export type AfpNombre = 'HABITAT' | 'INTEGRA' | 'PROFUTURO' | 'PRIMA'
+
+export interface AfpTasa {
+  id: number
+  afp_nombre: AfpNombre
+  fp: number
+  seguro: number
+  comision_ra: number
+  comision_mixta: number
+  vigencia_desde: string
+  vigencia_hasta: string | null
+}
+
+export interface AfpTasasResponse {
+  success: boolean
+  message: string
+  data: AfpTasa[]
+  timestamp: string
+}
+
+export interface AfpTasaInput {
+  afp_nombre: string
+  fp: number
+  seguro: number
+  comision_ra: number
+  comision_mixta: number
+}
+
+export interface AfpTasasUpdateParams {
+  mes: number
+  anio: number
+  tasas: AfpTasaInput[]
+}
+
+export interface AfpTasasUpdateResponse {
+  success: boolean
+  message: string
+  data: {
+    mes: number
+    anio: number
+    actualizados: string[]
+    creados: string[]
+  }
+  timestamp: string
+}
+
+export const afpTasasApi = {
+  getTasas: async (mes: number, anio: number): Promise<AfpTasasResponse> => {
+    const response = await apiClient.get<AfpTasasResponse>(
+      `/api/pagos/afp-tasas?mes=${mes}&anio=${anio}`
+    )
+    return response.data
+  },
+
+  updateTasas: async (params: AfpTasasUpdateParams): Promise<AfpTasasUpdateResponse> => {
+    const response = await apiClient.put<AfpTasasUpdateResponse>(
+      '/api/pagos/afp-tasas',
+      params
+    )
+    return response.data
+  },
+}
+
+// ─── Tasas Legales (SNP/ESSALUD) ─────────────────────────────────────────────
+
+export interface TasasLegales {
+  snp_onp: number
+  essalud: number
+  bonificacion_gratificacion: number
+}
+
+export interface TasasLegalesResponse {
+  success: boolean
+  message: string
+  data: TasasLegales
+  timestamp: string
+}
+
+export interface TasasLegalesUpdateParams {
+  mes: number
+  anio: number
+  snp_onp?: number
+  essalud?: number
+  bonificacion_gratificacion?: number
+}
+
+export interface TasasLegalesUpdateResponse {
+  success: boolean
+  message: string
+  data: { mensaje: string }
+  timestamp: string
+}
+
+export const payrollConfigApi = {
+  getTasas: async (mes: number, anio: number): Promise<TasasLegalesResponse> => {
+    const response = await apiClient.get<TasasLegalesResponse>(
+      `/api/pagos/payroll-config?mes=${mes}&anio=${anio}`
+    )
+    return response.data
+  },
+
+  updateTasas: async (params: TasasLegalesUpdateParams): Promise<TasasLegalesUpdateResponse> => {
+    const response = await apiClient.put<TasasLegalesUpdateResponse>(
+      '/api/pagos/payroll-config',
+      params
+    )
+    return response.data
+  },
+}
+
+// ─── Boletas de Pago ─────────────────────────────────────────────────────────
 
 export const boletasApi = {
   obtenerBoletasMasivas: async (mes: number, anio: number): Promise<BoletasMasivasResponse> => {

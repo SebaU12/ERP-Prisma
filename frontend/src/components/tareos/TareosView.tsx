@@ -79,9 +79,10 @@ interface ArchivoCardProps {
 	isPending: boolean;  // true → not processed yet
 	isProcessing: boolean;
 	onProcesar: (forzar: boolean) => void;
+	disabled?: boolean;
 }
 
-function ArchivoCard({ archivo, isPending, isProcessing, onProcesar }: ArchivoCardProps) {
+function ArchivoCard({ archivo, isPending, isProcessing, onProcesar, disabled }: ArchivoCardProps) {
 	const alreadyProcessed = !isPending;
 
 	return (
@@ -163,7 +164,7 @@ function ArchivoCard({ archivo, isPending, isProcessing, onProcesar }: ArchivoCa
 						size="sm"
 						variant="outline"
 						onClick={() => onProcesar(true)}
-						disabled={isProcessing}
+						disabled={isProcessing || disabled}
 						className="text-xs"
 						title="Re-procesar este archivo (forzar)"
 					>
@@ -179,7 +180,7 @@ function ArchivoCard({ archivo, isPending, isProcessing, onProcesar }: ArchivoCa
 						type="button"
 						size="sm"
 						onClick={() => onProcesar(false)}
-						disabled={isProcessing}
+						disabled={isProcessing || disabled}
 						className="text-xs"
 					>
 						{isProcessing ? (
@@ -256,6 +257,7 @@ export function TareosView() {
 	const [anio, setAnio] = useState(now.getFullYear());
 	const [processingId, setProcessingId] = useState<string | null>(null);
 	const [lastResult, setLastResult] = useState<ProcessResult | null>(null);
+	const [procesandoTodos, setProcesandoTodos] = useState(false);
 
 	const {
 		data: todosData,
@@ -331,6 +333,47 @@ export function TareosView() {
 		);
 	};
 
+	const handleProcesarTodos = async () => {
+		if (todos.length === 0 || procesandoTodos) return;
+
+		setProcesandoTodos(true);
+		setLastResult(null);
+
+		for (const archivo of todos) {
+			setProcessingId(archivo.drive_id);
+			await new Promise<void>((resolve) => {
+				procesarArchivo.mutate(
+					{ driveId: archivo.drive_id, forzar: true },
+					{
+						onSuccess: (res) => {
+							setLastResult({
+								driveId: archivo.drive_id,
+								success: res.data.success,
+								mensaje: res.data.mensaje,
+								errores: res.data.errores,
+								advertencias: res.data.advertencias,
+							});
+						},
+						onError: (err) => {
+							setLastResult({
+								driveId: archivo.drive_id,
+								success: false,
+								mensaje: err.message || 'Error al procesar el archivo',
+							});
+						},
+						onSettled: () => {
+							setProcessingId(null);
+							resolve();
+						},
+					}
+				);
+			});
+		}
+
+		setProcesandoTodos(false);
+		refetchPendientes();
+	};
+
 	const isLoading = loadingTodos || loadingPendientes;
 
 	return (
@@ -373,11 +416,27 @@ export function TareosView() {
 							</div>
 						)}
 
+						{!isLoading && todos.length > 0 && (
+							<Button
+								size="sm"
+								onClick={handleProcesarTodos}
+								disabled={procesandoTodos}
+								className="text-xs"
+							>
+								{procesandoTodos ? (
+									<Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+								) : (
+									<RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+								)}
+								Re-procesar todos ({todos.length})
+							</Button>
+						)}
+
 						<Button
 							size="sm"
 							variant="outline"
 							onClick={handleRefresh}
-							disabled={fetchingTodos}
+							disabled={fetchingTodos || procesandoTodos}
 						>
 							<RefreshCw className={`h-3.5 w-3.5 ${fetchingTodos ? 'animate-spin' : ''}`} />
 						</Button>
@@ -433,6 +492,7 @@ export function TareosView() {
 									isPending={pendienteIds.has(archivo.drive_id)}
 									isProcessing={processingId === archivo.drive_id}
 									onProcesar={(forzar) => handleProcesar(archivo, forzar)}
+									disabled={procesandoTodos}
 								/>
 							))}
 						</div>

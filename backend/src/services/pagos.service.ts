@@ -176,7 +176,16 @@ export class PagosService {
         },
         select: {
           dni: true,
-          dias_trabajados: true
+          dias_trabajados: true,      // marca '1' — día normal trabajado
+          dias_doble_turno: true,     // marca '2' — doble turno (cuenta extra)
+          dias_descanso_medico: true, // marca 'DM' — descanso médico (cuenta)
+          dias_descanso_laboral: true,// marca 'D'  — descanso laboral (cuenta)
+          dias_vacaciones: true,      // marca 'VA' — vacaciones (cuenta)
+          dias_cesado: true,          // marca 'C'  — días como cesado en el mes (cuenta)
+          dias_licencia_paternidad: true // marca 'LP' — licencia paternidad (cuenta)
+          // NO incluidos: dias_faltas (F), dias_permisos (P),
+          // dias_licencia_sin_goce (LSGH), dias_suspension (S)
+          // feriados_trabajados ya está contado dentro de dias_trabajados
         }
       })
     ]);
@@ -197,9 +206,18 @@ export class PagosService {
 
     const totalDiasPorDni = new Map<string, number>();
     for (const registro of tareoEmpleados) {
+      // Días que cuentan para el pago: todo excepto F, P, LSGH y S
+      const diasPago =
+        (registro.dias_trabajados ?? 0) +
+        (registro.dias_doble_turno ?? 0) +
+        (registro.dias_descanso_medico ?? 0) +
+        (registro.dias_descanso_laboral ?? 0) +
+        (registro.dias_vacaciones ?? 0) +
+        (registro.dias_cesado ?? 0) +
+        (registro.dias_licencia_paternidad ?? 0);
       totalDiasPorDni.set(
         registro.dni,
-        (totalDiasPorDni.get(registro.dni) ?? 0) + (registro.dias_trabajados ?? 0)
+        (totalDiasPorDni.get(registro.dni) ?? 0) + diasPago
       );
     }
 

@@ -37,7 +37,7 @@ interface ConfigFormProps {
 
 function ConfigForm({ initial, onSave, onCancel, isPending }: ConfigFormProps) {
 	const [folderId, setFolderId] = useState(initial?.drive_folder_id ?? '');
-	const [patron, setPatron] = useState(initial?.patron_archivo ?? '');
+	const [patron, setPatron] = useState(initial?.patron_archivo ?? (initial ? '' : '.*\\.(xlsx|XLSX)$'));
 	const [activo, setActivo] = useState(initial?.activo ?? true);
 	const [err, setErr] = useState('');
 

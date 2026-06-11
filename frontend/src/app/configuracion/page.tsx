@@ -1,6 +1,8 @@
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { TareoConfiguracionPanel } from '@/components/settings/TareoConfiguracionPanel';
-import { Settings, CalendarClock, ChevronRight } from 'lucide-react';
+import { AfpTasasPanel } from '@/components/settings/AfpTasasPanel';
+import { TasasLegalesPanel } from '@/components/settings/TasasLegalesPanel';
+import { Settings, CalendarClock, Percent, Shield } from 'lucide-react';
 
 // Settings sections metadata — extend here when more sections are added
 const sections = [
@@ -12,6 +14,24 @@ const sections = [
 		color: 'text-blue-600',
 		bg: 'bg-blue-50',
 		border: 'border-blue-200',
+	},
+	{
+		id: 'afp-tasas',
+		icon: Percent,
+		label: 'Tasas AFP',
+		description: 'Comisiones y aportes de HABITAT, INTEGRA, PROFUTURO y PRIMA por período',
+		color: 'text-emerald-600',
+		bg: 'bg-emerald-50',
+		border: 'border-emerald-200',
+	},
+	{
+		id: 'tasas-legales',
+		icon: Shield,
+		label: 'Tasas Legales',
+		description: 'SNP/ONP, ESSALUD y bonificación gratificación por período',
+		color: 'text-violet-600',
+		bg: 'bg-violet-50',
+		border: 'border-violet-200',
 	},
 ];
 
@@ -35,27 +55,17 @@ export default function ConfiguracionPage() {
 						</div>
 					</div>
 
-					{/* Section tiles */}
-					<div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+					{/* Section tabs */}
+					<div className="mt-4 flex gap-2 flex-wrap">
 						{sections.map((s) => {
 							const Icon = s.icon;
 							return (
 								<div
 									key={s.id}
-									className={`flex items-center gap-4 p-4 rounded-xl border ${s.border} ${s.bg} cursor-default`}
+									className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 cursor-default"
 								>
-									<div className={`p-2.5 bg-white rounded-lg shadow-sm`}>
-										<Icon className={`h-5 w-5 ${s.color}`} />
-									</div>
-									<div className="flex-1 min-w-0">
-										<p className="text-sm font-semibold text-text-main">
-											{s.label}
-										</p>
-										<p className="text-xs text-text-secondary mt-0.5 truncate">
-											{s.description}
-										</p>
-									</div>
-									<ChevronRight className="h-4 w-4 text-text-secondary flex-shrink-0" />
+									<Icon className={`h-3.5 w-3.5 ${s.color}`} />
+									<span className="text-sm font-medium text-text-main">{s.label}</span>
 								</div>
 							);
 						})}
@@ -82,6 +92,49 @@ export default function ConfiguracionPage() {
 					{/* Card body */}
 					<div className="px-6 py-5">
 						<TareoConfiguracionPanel />
+					</div>
+				</div>
+
+				{/* ── AFP Tasas configuration card ── */}
+				<div className="bg-white rounded-xl shadow-sm overflow-hidden">
+					{/* Card header */}
+					<div className="flex items-center gap-4 px-6 py-5 border-b border-gray-100">
+						<div className="p-2.5 bg-emerald-50 rounded-xl">
+							<Percent className="h-5 w-5 text-emerald-600" />
+						</div>
+						<div>
+							<h2 className="text-base font-bold text-text-main">
+								Tasas AFP
+							</h2>
+							<p className="text-xs text-text-secondary mt-0.5">
+								Actualiza las comisiones y aportes de cada AFP a partir del período indicado
+							</p>
+						</div>
+					</div>
+
+					{/* Card body */}
+					<div className="px-6 py-5">
+						<AfpTasasPanel />
+					</div>
+				</div>
+
+				{/* ── Tasas Legales configuration card ── */}
+				<div className="bg-white rounded-xl shadow-sm overflow-hidden">
+					<div className="flex items-center gap-4 px-6 py-5 border-b border-gray-100">
+						<div className="p-2.5 bg-violet-50 rounded-xl">
+							<Shield className="h-5 w-5 text-violet-600" />
+						</div>
+						<div>
+							<h2 className="text-base font-bold text-text-main">
+								Tasas Legales
+							</h2>
+							<p className="text-xs text-text-secondary mt-0.5">
+								Configura SNP/ONP, ESSALUD y bonificación gratificación a partir del período indicado
+							</p>
+						</div>
+					</div>
+					<div className="px-6 py-5">
+						<TasasLegalesPanel />
 					</div>
 				</div>
 			</div>

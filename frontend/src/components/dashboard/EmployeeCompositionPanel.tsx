@@ -4,6 +4,9 @@ import { useMatrizEmpleados } from '@/hooks/useMatrizEmpleados';
 
 export function EmployeeCompositionPanel() {
 	const { data, isLoading, error } = useMatrizEmpleados();
+	const { data: opData } = useMatrizEmpleados('OPERATIVO');
+	const { data: admData } = useMatrizEmpleados('ADMINISTRATIVO');
+	const { data: cesData } = useMatrizEmpleados('CESADO');
 
 	if (isLoading) {
 		return (
@@ -33,12 +36,10 @@ export function EmployeeCompositionPanel() {
 	const empleados = data?.data?.empleados ?? [];
 	const activos = empleados.filter((e) => e.estado !== 'CESADO');
 
-	// Tipo de empleado
-	const operativos = empleados.filter((e) => e.estado === 'OPERATIVO').length;
-	const administrativos = empleados.filter(
-		(e) => e.estado === 'ADMINISTRATIVO'
-	).length;
-	const cesados = empleados.filter((e) => e.estado === 'CESADO').length;
+	// Tipo de empleado — usar totales de cada endpoint por tipo
+	const operativos = opData?.data?.totalEmpleados ?? 0;
+	const administrativos = admData?.data?.totalEmpleados ?? 0;
+	const cesados = cesData?.data?.totalEmpleados ?? 0;
 
 	// Distribución por sexo (activos)
 	const totalSexo = activos.length || 1;

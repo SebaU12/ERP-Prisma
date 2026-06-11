@@ -27,16 +27,16 @@ export class TareoService {
   
   private static patronesNombre: PatronNombre[] = [
     {
-      patron: /^(.+?)\s+Turno\s+(Dia|Noche|Madrugada)\s+([A-Za-z]+)\s+(\d{4})\.(xlsx|XLSX)$/,
+      patron: /^(?:\d+\.\s+)?(.+?)\s+Turno\s+(Dia|Noche|Madrugada)\s+([A-Za-záéíóúÁÉÍÓÚñÑ]+)\s+(\d{4})\.(xlsx|XLSX)$/i,
       grupos: {
         ubicacion: 1,
-        turno: 2, 
+        turno: 2,
         mes: 3,
         anio: 4
       }
     },
     {
-      patron: /^(.+?)\s+([A-Za-z]+)\s+(\d{4})\.(xlsx|XLSX)$/,
+      patron: /^(?:\d+\.\s+)?(.+?)\s+([A-Za-záéíóúÁÉÍÓÚñÑ]+)\s+(\d{4})\.(xlsx|XLSX)$/i,
       grupos: {
         ubicacion: 1,
         mes: 2,
@@ -46,10 +46,9 @@ export class TareoService {
   ];
 
   private static mesesMap: Record<string, string> = {
-    'enero': '01', 'february': '02', 'marzo': '03', 'april': '04',
-    'mayo': '05', 'june': '06', 'julio': '07', 'august': '08',
-    'agosto': '08', 'september': '09', 'octubre': '10', 'november': '11',
-    'noviembre': '11', 'diciembre': '12'
+    'enero': '01', 'febrero': '02', 'marzo': '03', 'abril': '04',
+    'mayo': '05', 'junio': '06', 'julio': '07', 'agosto': '08',
+    'septiembre': '09', 'octubre': '10', 'noviembre': '11', 'diciembre': '12'
   };
 
   static async obtenerConfiguraciones(): Promise<TareoConfiguracion[]> {
@@ -212,7 +211,9 @@ export class TareoService {
         }
       });
 
-      if (tareoExistente && !forzarReproceso) {
+      const debeReprocesar = forzarReproceso || tareoExistente?.estado === 'ERROR' || tareoExistente?.estado === 'PROCESANDO';
+
+      if (tareoExistente && !debeReprocesar) {
         return {
           success: false,
           mensaje: `El archivo ya fue procesado previamente (Estado: ${tareoExistente.estado})`,
@@ -221,8 +222,8 @@ export class TareoService {
       }
 
       let tareoId: number;
-      
-      if (tareoExistente && forzarReproceso) {
+
+      if (tareoExistente && debeReprocesar) {
         console.log('Reprocesando tareo existente...');
         await prisma.tareoEmpleado.deleteMany({
           where: { tareo_id: tareoExistente.id }
@@ -553,9 +554,10 @@ export class TareoService {
           }
         });
 
-        if (!tareoExistente) {
+        // Se considera pendiente si no existe, si falló (ERROR) o si quedó atascado (PROCESANDO)
+        if (!tareoExistente || tareoExistente.estado === 'ERROR' || tareoExistente.estado === 'PROCESANDO') {
           archivosPendientes.push(archivoInfo);
-          console.log(`Archivo pendiente de procesar: ${archivoInfo.nombre}`);
+          console.log(`Archivo pendiente de procesar: ${archivoInfo.nombre}${tareoExistente ? ' (reintento por ERROR)' : ''}`);
         } else {
           console.log(`Archivo ya procesado: ${archivoInfo.nombre} (Estado: ${tareoExistente.estado})`);
         }

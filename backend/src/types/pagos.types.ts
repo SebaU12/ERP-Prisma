@@ -90,3 +90,30 @@ export interface ResultadoActualizacionPlanilla {
   errores: string[];
   advertencias: string[];
 }
+
+export interface AfpTasaResponse {
+  id: number;
+  afp_nombre: string;
+  fp: number;
+  seguro: number;
+  comision_ra: number;
+  comision_mixta: number;
+  vigencia_desde: Date;
+  vigencia_hasta: Date | null;
+}
+
+export interface AfpTasaActualizar {
+  afp_nombre: string;
+  fp: number;
+  seguro: number;
+  comision_ra: number;
+  comision_mixta: number;
+}
+
+export interface ResultadoActualizacionAfpTasas {
+  mes: number;
+  anio: number;
+  actualizados: string[];
+  creados: string[];
+  mensaje: string;
+}

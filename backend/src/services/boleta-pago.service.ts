@@ -133,7 +133,8 @@ export class BoletaPagoService {
         ...(cuspp && { sctr_spp: cuspp }),
         fecha_ingreso: formatearFecha(remuneracion.empleado?.informacion_laboral?.fecha_ingreso),
         ...(fechaCese && { fecha_cese: fechaCese }),
-        dias_trabajados: remuneracion.total_dias
+        dias_trabajados: remuneracion.total_dias,
+        total_horas_trabajadas: remuneracion.total_dias * 8
       };
 
       // Construir detalle de sueldo
@@ -168,10 +169,11 @@ export class BoletaPagoService {
       };
 
       // Construir totales
+      // neto_a_recibir = TOTAL REMUN - F.PENS - AFP TOTAL (solo descuentos previsionales)
       const totales: TotalesBoleta = {
         total_aportes: decimalToNumber(remuneracion.total_aportes),
         total_descuentos: decimalToNumber(remuneracion.total_dscto),
-        neto_a_recibir: decimalToNumber(remuneracion.neto_pagar)
+        neto_a_recibir: decimalToNumber(remuneracion.total_remun) - decimalToNumber(remuneracion.afp_total)
       };
 
       // Construir fecha y lugar

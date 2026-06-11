@@ -44,19 +44,17 @@ async function parsePlanillaExcel(blob: Blob): Promise<PlanillaRowData> {
 		raw: true,
 	});
 
-	// Dynamically locate the column header row by finding the row that contains
-	// a cell equal to "DNI". This is robust against ExcelJS skipping empty rows
-	// 1-2 and any future structure changes.
+	// Locate the detalle header row: find the row where column A (index 0) = "ITEM".
+	// In the new structure this is row 22 (index 21). Search up to row 30.
 	let headerRowIdx = -1;
-	for (let i = 0; i < Math.min(rawRows.length, 15); i++) {
+	for (let i = 0; i < Math.min(rawRows.length, 30); i++) {
 		const row = rawRows[i] as unknown[];
-		const hasDni = row.some(
-			(cell) =>
-				cell !== null &&
-				cell !== undefined &&
-				String(cell).toUpperCase().trim() === 'DNI'
-		);
-		if (hasDni) {
+		const cellA = row[0];
+		if (
+			cellA !== null &&
+			cellA !== undefined &&
+			String(cellA).toUpperCase().trim() === 'ITEM'
+		) {
 			headerRowIdx = i;
 			break;
 		}
@@ -64,32 +62,31 @@ async function parsePlanillaExcel(blob: Blob): Promise<PlanillaRowData> {
 
 	if (headerRowIdx === -1) return { rowData: [], colDefs: [], totalEmpleados: 0 };
 
-	const groupRowIdx = headerRowIdx - 1; // group headers (ASISTENCIA, INGRESOS…) sit one row above
-	const dataStartIdx = headerRowIdx + 1;
+	// Layout: rows 22-24 are headers (3 rows), row 25 is blank, row 26 is first data row.
+	const DATA_OFFSET  = 4;
+	const dataStartIdx = headerRowIdx + DATA_OFFSET;
 
 	const headerRow = rawRows[headerRowIdx] as unknown[];
-	const groupRow = (groupRowIdx >= 0 ? rawRows[groupRowIdx] : []) as unknown[];
 
-	// Extract non-empty columns preserving their original Excel column index
+	// Extract non-empty columns from the detalle header row (A–AI).
+	// Resumen headers (AL–AW) are at row 24 only, so they appear null here and are skipped.
 	const columns = headerRow
 		.map((h, idx) => ({ idx, header: h ? String(h).trim() : '' }))
 		.filter((c) => c.header !== '');
 
-	// Build AG Grid colDefs using POSITION in the filtered columns array (pos),
-	// not the raw Excel column index, for formatting decisions.
-	// Expected column order (pos 0-based):
-	//   0: ITEM · 1: DNI · 2: APELLIDOS Y NOMBRES · 3: SISTEMA PENSIÓN
-	//   4: CÓDIGO AFP/SNP · 5: TOTAL DÍAS MES · 6: DÍAS TRABAJADOS
-	//   7+: monetary fields
+	// Build AG Grid colDefs.
+	// Column positions (pos, 0-based) in the new detalle layout:
+	//   0: ITEM (A) · 1: APELLIDOS Y NOMBRES (B) · 2: SISTEMA PENSIONARIO (C)
+	//   3: 0=SNP/1=AFP (D) · 4: FECHA PAGO (E) · 5: TOTAL DIAS (F) · 6+: monetary
 	const colDefs: ColDef[] = columns.map((col, pos) => {
-		const isPinned = pos === 1 || pos === 2; // DNI and APELLIDOS pinned left
-		const isText   = pos < 5;               // first 5 cols are text
-		const isDay    = pos === 5 || pos === 6; // integer day counts
+		const isPinned = pos === 1;              // APELLIDOS Y NOMBRES pinned left
+		const isText   = pos < 5;               // ITEM, APELLIDOS, SISTEMA, AFP code, FECHA PAGO
+		const isDay    = pos === 5;             // TOTAL DIAS (integer)
 
 		return {
 			field: `c${col.idx}`,
 			headerName: col.header,
-			width: pos === 2 ? 240 : isText ? 120 : 105,
+			width: pos === 1 ? 240 : isText ? 120 : 105,
 			pinned: isPinned ? ('left' as const) : undefined,
 			type: isText ? undefined : 'numericColumn',
 			valueFormatter: isText ? undefined : isDay ? numFormatter : currencyFormatter,
@@ -100,19 +97,19 @@ async function parsePlanillaExcel(blob: Blob): Promise<PlanillaRowData> {
 		};
 	});
 
-	// Build column groups using the group header row (one row above column headers)
-	const groupedColDefs = buildColumnGroups(columns, colDefs, groupRow);
+	// No column groups in the new structure (rows above header contain tasas / rates).
+	const groupedColDefs = buildColumnGroups(columns, colDefs, []);
 
-	// Data rows: start after header, filter out TOTALES row and empty rows
-	const dniColIdx  = columns[1]?.idx;   // DNI is the 2nd visible column (pos 1)
-	const itemColIdx = columns[0]?.idx;   // ITEM is the 1st visible column (pos 0)
+	// Data rows: filter by ITEM column (pos 0) being a positive number.
+	// This excludes the TOTALES row and any blank rows.
+	const itemColIdx = columns[0]?.idx;
 
 	const dataRows = rawRows.slice(dataStartIdx).filter((row) => {
-		const arr = row as unknown[];
-		const dniCell = dniColIdx !== undefined ? arr[dniColIdx] : null;
-		if (dniCell === null || dniCell === undefined || dniCell === '') return false;
-		const itemCell = String(itemColIdx !== undefined ? (arr[itemColIdx] ?? '') : '').toUpperCase();
-		return !itemCell.includes('TOTAL');
+		const arr      = row as unknown[];
+		const itemCell = itemColIdx !== undefined ? arr[itemColIdx] : null;
+		if (itemCell === null || itemCell === undefined || itemCell === '') return false;
+		const n = Number(itemCell);
+		return !isNaN(n) && n > 0;
 	});
 
 	const rowData = dataRows.map((row) => {

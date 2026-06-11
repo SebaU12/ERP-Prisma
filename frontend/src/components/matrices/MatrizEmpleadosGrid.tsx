@@ -630,6 +630,8 @@ export function MatrizEmpleadosGrid({
 						animateRows={true}
 						rowSelection="multiple"
 						suppressRowClickSelection={true}
+						enableCellTextSelection={true}
+						ensureDomOrder={true}
 						className="rounded-lg"
 					/>
 				</div>

@@ -71,3 +71,6 @@ prisma/.env
 
 # Cache
 .eslintcache
+
+# Prisma engines para NixOS (descargados con make engines-download)
+.prisma-engines/
