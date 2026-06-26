@@ -88,6 +88,7 @@ const actualizarEmpleadoIndividual = async (
         contacto: true,
         documentacion: true,
         contratos: {
+          where: { periodo_laboral_id: null },
           orderBy: { numero_contrato: 'asc' },
         },
         informacion_hijos: true,
@@ -869,6 +870,7 @@ export const actualizarEmpleadoPorDni = async (
         contacto: true,
         documentacion: true,
         contratos: {
+          where: { periodo_laboral_id: null },
           orderBy: { numero_contrato: 'asc' },
         },
         informacion_hijos: true,

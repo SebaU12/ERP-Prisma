@@ -453,6 +453,29 @@ export const crearEmpleado = async (
 
     console.log('Informacion bancaria creada (registro base)');
 
+    const tipoEmpleadoPeriodo =
+      datosEmpleado.estado && String(datosEmpleado.estado).trim().toUpperCase() !== 'CESADO'
+        ? String(datosEmpleado.estado).trim().toUpperCase()
+        : null;
+
+    const fechaFinPeriodo =
+      datosInformacionLaboral.fecha_ceses instanceof Date
+        ? datosInformacionLaboral.fecha_ceses
+        : null;
+
+    await prisma.periodoLaboral.create({
+      data: {
+        empleado_id: nuevoEmpleado.id,
+        numero_periodo: 1,
+        tipo_periodo: 'INICIAL',
+        tipo_empleado: tipoEmpleadoPeriodo,
+        fecha_inicio: datosInformacionLaboral.fecha_ingreso,
+        fecha_fin: fechaFinPeriodo,
+      },
+    });
+
+    console.log('Periodo laboral inicial creado');
+
     return {
       success: true,
       empleado_id: nuevoEmpleado.id,

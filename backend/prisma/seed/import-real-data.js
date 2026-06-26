@@ -287,23 +287,128 @@ function extractRow(row, colMap) {
 
 // ─── Lógica de inserción ──────────────────────────────────────────────────────
 
+/**
+ * Cuando un DNI ya existe Y la fila tiene fecha_cese, es un periodo histórico (reintegro).
+ * Crea los periodos_laborales (histórico + activo) y agrega los contratos de ese periodo.
+ */
+async function insertarPeriodoHistorico(d) {
+  const dni = limpiarDni(d.dni);
+
+  const fechaCese = parseFechaMDY(d.fecha_cese) || parseFechaDMY(d.fecha_cese);
+  const fechaIngresoHistorico = parseFechaMDY(d.fecha_ingreso) || parseFechaDMY(d.fecha_ingreso) || new Date();
+  const ubicacionRawH = toStr(d.ubicacion) ?? '';
+  const esAdminH = ubicacionRawH.trim().toUpperCase().includes('ADMINISTRACION') ||
+                   ubicacionRawH.trim().toUpperCase().includes('ADMINISTRACIÓN');
+  const tipoEmpleadoHistorico = esAdminH ? 'ADMINISTRATIVO' : 'OPERATIVO';
+
+  const empleado = await prisma.empleado.findUnique({
+    where: { dni },
+    include: {
+      informacion_laboral: true,
+      periodos_laborales: { orderBy: { numero_periodo: 'desc' }, take: 1 },
+      contratos: { orderBy: { numero_contrato: 'desc' }, take: 1 },
+    },
+  });
+
+  if (!empleado) {
+    return { ok: false, tipo: 'reintegro', dni, error: 'Empleado no encontrado al procesar periodo histórico' };
+  }
+
+  try {
+    // Solo crear periodos si el empleado aún no los tiene (migrate-periodos los crea después,
+    // pero aquí necesitamos crearlos para poder numerar correctamente).
+    if (empleado.periodos_laborales.length === 0) {
+      // Periodo 1: el histórico (cesado)
+      await prisma.periodoLaboral.create({
+        data: {
+          empleado_id:    empleado.id,
+          numero_periodo: 1,
+          tipo_periodo:   'INICIAL',
+          tipo_empleado:  tipoEmpleadoHistorico,
+          fecha_inicio:   fechaIngresoHistorico,
+          fecha_fin:      fechaCese,
+        },
+      });
+
+      // Periodo 2: el activo actual (datos ya guardados en informacion_laboral al importar la primera fila)
+      if (empleado.informacion_laboral) {
+        await prisma.periodoLaboral.create({
+          data: {
+            empleado_id:    empleado.id,
+            numero_periodo: 2,
+            tipo_periodo:   'REINGRESO',
+            tipo_empleado:  'OPERATIVO',
+            fecha_inicio:   empleado.informacion_laboral.fecha_ingreso,
+            fecha_fin:      null,
+          },
+        });
+      }
+    }
+
+    // Agregar contratos del periodo histórico después de los ya existentes
+    const maxContrato = empleado.contratos[0]?.numero_contrato ?? 0;
+    const tipoContratoGeneral = toStr(d.tipo_contrato_header) || 'PLAZO FIJO';
+    let contratoOffset = maxContrato;
+
+    for (let n = 1; n <= 18; n++) {
+      const val = d[`contrato_${n}`];
+      if (!val) continue;
+      const valStr = String(val).trim();
+      if (!valStr) continue;
+
+      const esIndet = /^indeterminado$/i.test(valStr);
+      const fechaInicio = esIndet
+        ? fechaIngresoHistorico
+        : (parseFechaMDY(valStr) || parseFechaDMY(valStr));
+      if (!fechaInicio) continue;
+
+      contratoOffset++;
+      await prisma.contrato.create({
+        data: {
+          empleado_id:      empleado.id,
+          numero_contrato:  contratoOffset,
+          tipo_contrato:    esIndet ? 'INDETERMINADO' : tipoContratoGeneral,
+          fecha_inicio:     fechaInicio,
+          fecha_vencimiento: null,
+          estado:           'VENCIDO',
+        },
+      });
+    }
+
+    const nombre = `${empleado.apellido_paterno} ${empleado.apellido_materno}, ${empleado.nombres}`;
+    return { ok: true, tipo: 'reintegro', dni, nombre };
+
+  } catch (err) {
+    return { ok: false, tipo: 'reintegro', dni, error: err.message };
+  }
+}
+
 async function insertarEmpleado(d, tipoIds) {
   const dni = limpiarDni(d.dni);
   if (!dni) {
-    return { ok: false, dni: String(d.dni || '').trim(), error: 'DNI inválido o vacío' };
+    return { ok: false, tipo: 'nuevo', dni: String(d.dni || '').trim(), error: 'DNI inválido o vacío' };
   }
 
   // Verificar duplicado
   const existe = await prisma.empleado.findUnique({ where: { dni } });
   if (existe) {
-    return { ok: false, dni, error: 'DNI ya existe en la base de datos' };
+    // Si tiene fecha_cese → es un periodo histórico de un reintegrado → procesar aparte
+    const fechaCese = parseFechaMDY(d.fecha_cese) || parseFechaDMY(d.fecha_cese);
+    if (fechaCese) return insertarPeriodoHistorico(d);
+    return { ok: false, tipo: 'nuevo', dni, error: 'DNI ya existe en la base de datos' };
   }
 
   // Determinar si es cesado
   const fechaCese = parseFechaMDY(d.fecha_cese) || parseFechaDMY(d.fecha_cese);
   const esCesado  = fechaCese != null;
 
-  const tipoEmpleadoId = esCesado ? (tipoIds.CESADO ?? 3) : (tipoIds.OPERATIVO ?? 1);
+  // Base "ADMINISTRACION" → ADMINISTRATIVO; cualquier otra (o vacía) → OPERATIVO
+  const ubicacionRaw = toStr(d.ubicacion) ?? '';
+  const esAdministrativo = ubicacionRaw.trim().toUpperCase().includes('ADMINISTRACION') ||
+                           ubicacionRaw.trim().toUpperCase().includes('ADMINISTRACIÓN');
+  const tipoEmpleadoId = esCesado
+    ? (tipoIds.CESADO ?? 3)
+    : esAdministrativo ? (tipoIds.ADMINISTRATIVO ?? 2) : (tipoIds.OPERATIVO ?? 1);
   const estadoLaboral  = esCesado ? 'CESADO' : 'PLANILLA';
 
   // Fechas principales
@@ -502,14 +607,14 @@ async function insertarEmpleado(d, tipoIds) {
     });
 
     const nombre = `${empleado.apellido_paterno} ${empleado.apellido_materno}, ${empleado.nombres}`;
-    return { ok: true, dni, nombre };
+    return { ok: true, tipo: 'nuevo', dni, nombre };
 
   } catch (err) {
     // Intentar limpiar el registro parcial si el empleado fue creado
     try {
       await prisma.empleado.delete({ where: { dni } });
     } catch (_) {}
-    return { ok: false, dni, error: err.message };
+    return { ok: false, tipo: 'nuevo', dni, error: err.message };
   }
 }
 
@@ -585,6 +690,7 @@ async function main() {
 
   const fallos = [];
   let ok = 0;
+  let reintegros = 0;
   let omitidos = 0;
 
   for (let rowIdx = dataStartIdx; rowIdx <= Math.min(DATA_END_IDX, allRows.length - 1); rowIdx++) {
@@ -602,8 +708,13 @@ async function main() {
     const filaExcel = rowIdx + 1;
 
     if (resultado.ok) {
-      ok++;
-      console.log(`[OK]    Fila ${filaExcel} | DNI: ${resultado.dni} | ${resultado.nombre}`);
+      if (resultado.tipo === 'reintegro') {
+        reintegros++;
+        console.log(`[REINT] Fila ${filaExcel} | DNI: ${resultado.dni} | ${resultado.nombre}`);
+      } else {
+        ok++;
+        console.log(`[OK]    Fila ${filaExcel} | DNI: ${resultado.dni} | ${resultado.nombre}`);
+      }
     } else {
       fallos.push({ fila: filaExcel, dni: resultado.dni, error: resultado.error });
       console.log(`[FALLA] Fila ${filaExcel} | DNI: ${resultado.dni} | ${resultado.error}`);
@@ -614,8 +725,9 @@ async function main() {
   console.log('\n' + '═'.repeat(70));
   console.log('RESUMEN DE IMPORTACIÓN');
   console.log('═'.repeat(70));
-  console.log(`  Insertados con éxito : ${ok}`);
-  console.log(`  Fallidos             : ${fallos.length}`);
+  console.log(`  Insertados con éxito  : ${ok}`);
+  console.log(`  Reintegros procesados : ${reintegros}`);
+  console.log(`  Fallidos              : ${fallos.length}`);
   console.log(`  Filas omitidas (sin DNI): ${omitidos}`);
 
   if (fallos.length > 0) {

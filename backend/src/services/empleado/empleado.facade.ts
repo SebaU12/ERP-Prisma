@@ -3,10 +3,12 @@ import type {
   CreacionEmpleadoRequest,
   EmpleadoCreacionMasiva,
   EmpleadoMatrizPersonal,
+  HistorialLaboralResponse,
   MatrizPersonalResponse,
   ResultadoActualizacionIndividual,
   ResultadoCreacionEmpleado,
   ResultadoCeseEmpleado,
+  ResultadoReintegroEmpleado,
   ResumenActualizacionMasiva,
   ResumenCreacionMasiva
 } from '../../types/empleado.types';
@@ -16,6 +18,7 @@ import * as ceseService from './cese.service';
 import * as consultaService from './consulta.service';
 import * as creacionService from './creacion.service';
 import * as matrizService from './matriz.service';
+import * as reintegroService from './reintegro.service';
 import { prisma } from './prisma';
 
 export class EmpleadoFacade {
@@ -90,8 +93,23 @@ export class EmpleadoFacade {
     return creacionService.crearEmpleadosMasivamente(empleados);
   }
 
-  static async cesarEmpleado(dni: string, fechaCesesStr: string): Promise<ResultadoCeseEmpleado> {
-    return ceseService.cesarEmpleado(dni, fechaCesesStr);
+  static async cesarEmpleado(dni: string, fechaCesesStr: string, motivoCese?: string): Promise<ResultadoCeseEmpleado> {
+    return ceseService.cesarEmpleado(dni, fechaCesesStr, motivoCese);
+  }
+
+  static async reintegrarEmpleado(
+    dni: string,
+    fechaReingresoStr: string,
+    tipoEmpleado: 'OPERATIVO' | 'ADMINISTRATIVO',
+    nuevoSalario?: number,
+    motivoCeseAnterior?: string,
+    observaciones?: string
+  ): Promise<ResultadoReintegroEmpleado> {
+    return reintegroService.reintegrarEmpleado(dni, fechaReingresoStr, tipoEmpleado, nuevoSalario, motivoCeseAnterior, observaciones);
+  }
+
+  static async obtenerHistorialLaboral(empleadoId: number): Promise<HistorialLaboralResponse | null> {
+    return reintegroService.obtenerHistorialLaboral(empleadoId);
   }
 
   static async disconnect(): Promise<void> {

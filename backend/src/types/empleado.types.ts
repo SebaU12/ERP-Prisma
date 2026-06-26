@@ -52,6 +52,8 @@ export interface EmpleadoMatrizPersonal {
   cuenta_cts: string | null;
   cci_cts: string | null;
   fecha_ceses: string | null;
+  periodo_inicio: string | null;  // fecha_inicio del último período laboral
+  periodo_fin: string | null;     // fecha_fin del último período laboral (null si activo)
 }
 
 export interface EmpleadoCompleto {
@@ -160,6 +162,14 @@ export interface EmpleadoCompleto {
     descuento_judicial: number | null;
     estado: string;
   };
+  periodos_laborales?: Array<{
+    numero_periodo: number;
+    tipo_periodo: string;
+    tipo_empleado: string | null;
+    fecha_inicio: Date;
+    fecha_fin: Date | null;
+    motivo_cese: string | null;
+  }>;
 }
 
 export interface MatrizPersonalResponse {
@@ -246,6 +256,46 @@ export interface ResultadoCeseEmpleado {
   dni: string;
   nombre_completo: string;
   fecha_ceses: Date;
+  tipo_anterior: string;
+  cambios: CambioDetectado[];
+  mensaje: string;
+  errores?: string[];
+}
+
+export interface ReintegroEmpleadoRequest {
+  fecha_reingreso: string;
+  tipo_empleado: 'OPERATIVO' | 'ADMINISTRATIVO';
+  nuevo_salario?: number;
+  motivo_cese_anterior?: string;
+  observaciones?: string;
+}
+
+export interface PeriodoLaboral {
+  id: number;
+  numero_periodo: number;
+  tipo_periodo: string;
+  tipo_empleado: string | null;
+  fecha_inicio: string;
+  fecha_fin: string | null;
+  motivo_cese: string | null;
+  observaciones: string | null;
+}
+
+export interface HistorialLaboralResponse {
+  empleado_id: number;
+  dni: string;
+  nombre_completo: string;
+  total_periodos: number;
+  periodo_activo: PeriodoLaboral | null;
+  periodos: PeriodoLaboral[];
+}
+
+export interface ResultadoReintegroEmpleado {
+  success: boolean;
+  dni: string;
+  nombre_completo: string;
+  fecha_reingreso: Date;
+  numero_periodo: number;
   tipo_anterior: string;
   cambios: CambioDetectado[];
   mensaje: string;

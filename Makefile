@@ -72,6 +72,7 @@ help:
 	@echo "  make db-seed          Carga datos iniciales"
 	@echo "  make db-reset         Resetea la base de datos (DESTRUCTIVO)"
 	@echo "  make db-studio        Abre Prisma Studio en el navegador"
+	@echo "  make db-migrate-periodos  Migra periodos_laborales en empleados existentes"
 	@echo ""
 	@echo "$(GREEN)NIXOS$(RESET)"
 	@echo "  make engines-download Descarga engines Prisma para NixOS (solo primera vez)"
@@ -193,6 +194,10 @@ db-import: $(ENGINE_LIB)
 	@test -n "$(FILE)" || (echo "Uso: make db-import FILE=/ruta/al/excel.xlsx" && exit 1)
 	@echo "$(CYAN)Importando empleados desde $(FILE)...$(RESET)"
 	cd backend && $(PRISMA_ENV) node prisma/seed/import-real-data.js "$(FILE)"
+
+db-migrate-periodos: $(ENGINE_LIB)
+	@echo "$(CYAN)Migrando periodos_laborales para empleados existentes...$(RESET)"
+	cd backend && $(PRISMA_ENV) node prisma/seed/migrate-periodos-laborales.js
 
 # ─── INSTALACIÓN ─────────────────────────────────────────────────────────────
 install: install-backend install-frontend

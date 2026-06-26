@@ -30,7 +30,7 @@ export interface DatosTrabajador {
  * Detalle de sueldos (ingresos)
  */
 export interface DetalleSueldo {
-  haber_basico: number;
+  haber_basico: number;             // sueldo_base − descuento_dias (sin bono de vueltas)
   asig_familiar: number;
   gratificacion: number;
   gratif_trunca: number;

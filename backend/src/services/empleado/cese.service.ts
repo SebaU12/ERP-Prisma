@@ -4,7 +4,8 @@ import { parsearFechaIngresoFormato } from './helpers';
 
 export const cesarEmpleado = async (
   dni: string,
-  fechaCesesStr: string
+  fechaCesesStr: string,
+  motivoCese?: string
 ): Promise<ResultadoCeseEmpleado> => {
   const cambios: CambioDetectado[] = [];
   const errores: string[] = [];
@@ -173,6 +174,36 @@ export const cesarEmpleado = async (
         fecha_ceses: fechaCeses,
       },
     });
+
+    const periodoActivo = await prisma.periodoLaboral.findFirst({
+      where: { empleado_id: empleadoBD.id, fecha_fin: null },
+    });
+
+    if (periodoActivo) {
+      await prisma.periodoLaboral.update({
+        where: { id: periodoActivo.id },
+        data: {
+          fecha_fin: fechaCeses,
+          ...(motivoCese ? { motivo_cese: motivoCese } : {}),
+        },
+      });
+    } else {
+      const ultimoPeriodo = await prisma.periodoLaboral.findFirst({
+        where: { empleado_id: empleadoBD.id },
+        orderBy: { numero_periodo: 'desc' },
+      });
+      await prisma.periodoLaboral.create({
+        data: {
+          empleado_id: empleadoBD.id,
+          numero_periodo: (ultimoPeriodo?.numero_periodo ?? 0) + 1,
+          tipo_periodo: 'INICIAL',
+          tipo_empleado: tipoAnterior !== 'CESADO' ? tipoAnterior : null,
+          fecha_inicio: empleadoBD.informacion_laboral.fecha_ingreso,
+          fecha_fin: fechaCeses,
+          ...(motivoCese ? { motivo_cese: motivoCese } : {}),
+        },
+      });
+    }
 
     console.log(
       `Empleado ${dni} cesado exitosamente. Tipo anterior: ${tipoAnterior} -> CESADO`

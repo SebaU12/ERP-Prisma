@@ -38,6 +38,7 @@ export const obtenerMatrizPersonal = async (
         contacto: true,
         documentacion: true,
         contratos: {
+          where: { periodo_laboral_id: null },
           orderBy: {
             numero_contrato: 'asc',
           },
@@ -52,6 +53,10 @@ export const obtenerMatrizPersonal = async (
           orderBy: {
             fecha_vigencia_desde: 'desc',
           },
+          take: 1,
+        },
+        periodos_laborales: {
+          orderBy: { numero_periodo: 'desc' },
           take: 1,
         },
       },
@@ -199,6 +204,13 @@ export const formatearEmpleadoParaMatriz = (
       ? formatearFechaIngreso(
           (empleado.informacion_laboral as any).fecha_ceses
         )
+      : null,
+
+    periodo_inicio: empleado.periodos_laborales?.[0]?.fecha_inicio
+      ? formatearFechaIngreso(empleado.periodos_laborales[0].fecha_inicio)
+      : null,
+    periodo_fin: empleado.periodos_laborales?.[0]?.fecha_fin
+      ? formatearFechaIngreso(empleado.periodos_laborales[0].fecha_fin)
       : null,
 
     remuneracion_basico: salarioActual?.sueldo_basico

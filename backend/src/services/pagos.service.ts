@@ -176,16 +176,19 @@ export class PagosService {
         },
         select: {
           dni: true,
-          dias_trabajados: true,      // marca '1' — día normal trabajado
-          dias_doble_turno: true,     // marca '2' — doble turno (cuenta extra)
-          dias_descanso_medico: true, // marca 'DM' — descanso médico (cuenta)
-          dias_descanso_laboral: true,// marca 'D'  — descanso laboral (cuenta)
-          dias_vacaciones: true,      // marca 'VA' — vacaciones (cuenta)
-          dias_cesado: true,          // marca 'C'  — días como cesado en el mes (cuenta)
-          dias_licencia_paternidad: true // marca 'LP' — licencia paternidad (cuenta)
-          // NO incluidos: dias_faltas (F), dias_permisos (P),
-          // dias_licencia_sin_goce (LSGH), dias_suspension (S)
-          // feriados_trabajados ya está contado dentro de dias_trabajados
+          tipo_unidad: true,
+          vueltas: true,
+          dias_trabajados: true,        // marca '1'  — día normal trabajado
+          dias_doble_turno: true,       // marca '2'  — doble turno (bono)
+          dias_descanso_medico: true,   // marca 'DM' — descanso médico (cuenta)
+          dias_descanso_laboral: true,  // marca 'D'  — descanso laboral (cuenta)
+          dias_vacaciones: true,        // marca 'VA' — vacaciones (cuenta)
+          dias_cesado: true,            // marca 'C'  — días cesado en el mes (cuenta)
+          dias_licencia_paternidad: true,// marca 'LP' — licencia paternidad (cuenta)
+          dias_faltas: true,            // marca 'F'  — falta (descuenta)
+          dias_permisos: true,          // marca 'P'  — permiso (descuenta)
+          dias_licencia_sin_goce: true, // marca 'LSGH' — licencia sin goce (descuenta)
+          dias_suspension: true         // marca 'S'  — suspensión (descuenta)
         }
       })
     ]);
@@ -204,7 +207,24 @@ export class PagosService {
       movimientosPorEmpleado.set(movimiento.empleado_id, movimiento);
     }
 
+    type TareoAcumulado = {
+      tipo_unidad: string | null;
+      dias_trabajados: number;
+      dias_doble_turno: number;
+      dias_dm: number;
+      dias_dl: number;
+      dias_vac: number;
+      dias_cesado: number;
+      dias_lp: number;
+      dias_faltas: number;
+      dias_permisos: number;
+      dias_lsgh: number;
+      dias_suspension: number;
+    };
+
     const totalDiasPorDni = new Map<string, number>();
+    const tareoPorDni = new Map<string, TareoAcumulado>();
+
     for (const registro of tareoEmpleados) {
       // Días que cuentan para el pago: todo excepto F, P, LSGH y S
       const diasPago =
@@ -219,6 +239,23 @@ export class PagosService {
         registro.dni,
         (totalDiasPorDni.get(registro.dni) ?? 0) + diasPago
       );
+
+      // Acumular datos de tareo para cálculo de sueldo real
+      const prev = tareoPorDni.get(registro.dni);
+      tareoPorDni.set(registro.dni, {
+        tipo_unidad: prev?.tipo_unidad ?? registro.tipo_unidad ?? null,
+        dias_trabajados:  (prev?.dias_trabajados  ?? 0) + (registro.dias_trabajados       ?? 0),
+        dias_doble_turno: (prev?.dias_doble_turno ?? 0) + (registro.dias_doble_turno      ?? 0),
+        dias_dm:          (prev?.dias_dm          ?? 0) + (registro.dias_descanso_medico  ?? 0),
+        dias_dl:          (prev?.dias_dl          ?? 0) + (registro.dias_descanso_laboral ?? 0),
+        dias_vac:         (prev?.dias_vac         ?? 0) + (registro.dias_vacaciones       ?? 0),
+        dias_cesado:      (prev?.dias_cesado      ?? 0) + (registro.dias_cesado           ?? 0),
+        dias_lp:          (prev?.dias_lp          ?? 0) + (registro.dias_licencia_paternidad ?? 0),
+        dias_faltas:      (prev?.dias_faltas      ?? 0) + (registro.dias_faltas            ?? 0),
+        dias_permisos:    (prev?.dias_permisos    ?? 0) + (registro.dias_permisos          ?? 0),
+        dias_lsgh:        (prev?.dias_lsgh        ?? 0) + (registro.dias_licencia_sin_goce ?? 0),
+        dias_suspension:  (prev?.dias_suspension  ?? 0) + (registro.dias_suspension        ?? 0),
+      });
     }
 
     const afpNombres = empleados
@@ -253,6 +290,9 @@ export class PagosService {
       const sueldoBasico = salario?.sueldo_basico ? Number(salario.sueldo_basico) : 0;
       const asigFamiliar = salario?.asignacion_familiar ? Number(salario.asignacion_familiar) : 0;
 
+      const { sueldoReal, bonusVueltas, descuentoDias, tipoUnidad } =
+        this.calcularSueldoReal(sueldoBasico, tareoPorDni.get(empleado.dni));
+
       const feriados = movimiento?.feriados ? Number(movimiento.feriados) : 0;
       const horasExtras = movimiento?.horas_extras ? Number(movimiento.horas_extras) : 0;
       const grati = movimiento?.grati ? Number(movimiento.grati) : 0;
@@ -280,7 +320,9 @@ export class PagosService {
         bonifExtraTrunca
       );
 
-      let basePrevisional = totalRemun - grati - gratiTruncas - bonifExtraRemun - bonifExtraTrunca;
+      // AFP/ONP/ESSALUD se calculan sobre sueldo_base (sueldo fijo del contrato),
+      // no sobre el sueldo real (que incluye bonos y descuentos de vueltas).
+      let basePrevisional = sueldoBasico + asigFamiliar + feriados + horasExtras + vacac + vacacTruncas;
       basePrevisional = Math.max(0, basePrevisional);
 
       const quintaCategoria = movimiento?.quinta_categoria ? Number(movimiento.quinta_categoria) : 0;
@@ -383,7 +425,12 @@ export class PagosService {
           total_dscto: totalDscto,
           neto_pagar: netoPagar,
           essalud,
-          total_aportes: totalAportes
+          total_aportes: totalAportes,
+          tipo_unidad_tareo: tipoUnidad,
+          sueldo_base: sueldoBasico,
+          bono_vueltas: bonusVueltas,
+          descuento_dias: descuentoDias,
+          sueldo_real: sueldoReal
         }
       });
     });
@@ -451,6 +498,66 @@ export class PagosService {
 
   private static obtenerDiasDelMes(anio: number, mes: number): number {
     return new Date(anio, mes, 0).getDate();
+  }
+
+  private static tasaVuelta(tipoUnidad: string | null): number {
+    if (!tipoUnidad) return 40; // Sin tipo = AYUDANTE
+    const tipo = tipoUnidad.toUpperCase();
+    if (tipo === 'COMPACTADOR') return 65;
+    if (tipo === 'BARANDA') return 60;
+    return 40; // default AYUDANTE
+  }
+
+  /**
+   * Calcula sueldo base, bono por vueltas dobles y sueldo real.
+   * Reglas:
+   *  - Base siempre 30 días.
+   *  - Descuento = (sueldoBase / 30) × días_con_descuento (F + P + LSGH + S).
+   *  - Bono     = tasa_tipo × días_doble_turno (capped: total días no supera 30).
+   *  - sueldo_real = sueldoBase - descuento + bono.
+   */
+  private static calcularSueldoReal(
+    sueldoBase: number,
+    tareo: {
+      tipo_unidad: string | null;
+      dias_trabajados: number;
+      dias_doble_turno: number;
+      dias_dm: number;
+      dias_dl: number;
+      dias_vac: number;
+      dias_cesado: number;
+      dias_lp: number;
+      dias_faltas: number;
+      dias_permisos: number;
+      dias_lsgh: number;
+      dias_suspension: number;
+    } | undefined
+  ): { sueldoReal: number; bonusVueltas: number; descuentoDias: number; tipoUnidad: string | null } {
+    if (!tareo || sueldoBase <= 0) {
+      return { sueldoReal: sueldoBase, bonusVueltas: 0, descuentoDias: 0, tipoUnidad: null };
+    }
+
+    const tasa = this.tasaVuelta(tareo.tipo_unidad);
+
+    // Días que generan descuento: F, P, LSGH, S
+    const diasDescuento = Math.min(30,
+      tareo.dias_faltas + tareo.dias_permisos + tareo.dias_lsgh + tareo.dias_suspension
+    );
+
+    // Días base sin doble turno (para calcular cap del bono)
+    const diasSinDoble =
+      tareo.dias_trabajados + tareo.dias_dm + tareo.dias_dl +
+      tareo.dias_vac + tareo.dias_cesado + tareo.dias_lp +
+      tareo.dias_faltas + tareo.dias_permisos + tareo.dias_lsgh + tareo.dias_suspension;
+
+    // Bono: solo días doble que quepan dentro de los 30 días base
+    const diasDobleBono = Math.max(0, Math.min(tareo.dias_doble_turno, 30 - diasSinDoble));
+
+    const descuentoDias = this.round2((sueldoBase / 30) * diasDescuento);
+    const bonusVueltas  = this.round2(tasa * diasDobleBono);
+    const sueldoReal    = this.round2(sueldoBase - descuentoDias + bonusVueltas);
+
+    return { sueldoReal, bonusVueltas, descuentoDias, tipoUnidad: tareo.tipo_unidad };
   }
 
   private static round2(valor: number): number {

@@ -138,28 +138,50 @@ export class BoletaPagoService {
       };
 
       // Construir detalle de sueldo
+      // haber_basico = sueldo_base − descuento_dias (descuentos por F/P/LSGH/S).
+      // bono_vueltas se muestra como línea separada (días de doble turno).
+      const sueldoBase        = decimalToNumber(remuneracion.sueldo_base);
+      const descuentoDias     = decimalToNumber(remuneracion.descuento_dias);
+      const asigFamiliar      = decimalToNumber(remuneracion.asig_familiar);
+      const feriados          = decimalToNumber(remuneracion.feriados);
+      const horasExtras       = decimalToNumber(remuneracion.horas_extras);
+      const grati             = decimalToNumber(remuneracion.grati);
+      const gratiTruncas      = decimalToNumber(remuneracion.grati_truncas);
+      const vacac             = decimalToNumber(remuneracion.vacac);
+      const vacTruncas        = decimalToNumber(remuneracion.vacac_truncas);
+      const bonifExtraord     = decimalToNumber(remuneracion.bonific_extraord_remun);
+      const bonifExtraordTrunc = decimalToNumber(remuneracion.bonific_extraord_trunca);
+
+      const haberBasico = sueldoBase - descuentoDias;
+
+      // Total bruto = haber_basico + demás conceptos remunerativos (bono_vueltas no aparece en boleta)
+      const totalBruto = haberBasico + asigFamiliar + feriados + horasExtras +
+                         grati + gratiTruncas + vacac + vacTruncas +
+                         bonifExtraord + bonifExtraordTrunc;
+
       const detalleSueldo: DetalleSueldo = {
-        haber_basico: decimalToNumber(remuneracion.remun_basico),
-        asig_familiar: decimalToNumber(remuneracion.asig_familiar),
-        gratificacion: decimalToNumber(remuneracion.grati),
-        gratif_trunca: decimalToNumber(remuneracion.grati_truncas),
-        vacaciones: decimalToNumber(remuneracion.vacac),
-        vac_truncas: decimalToNumber(remuneracion.vacac_truncas),
-        bonif_extraord: decimalToNumber(remuneracion.bonific_extraord_remun),
-        bonif_extraord_trunca: decimalToNumber(remuneracion.bonific_extraord_trunca),
-        feriado: decimalToNumber(remuneracion.feriados),
-        horas_extras: decimalToNumber(remuneracion.horas_extras),
-        total_bruto: decimalToNumber(remuneracion.total_remun)
+        haber_basico: haberBasico,
+        asig_familiar: asigFamiliar,
+        gratificacion: grati,
+        gratif_trunca: gratiTruncas,
+        vacaciones: vacac,
+        vac_truncas: vacTruncas,
+        bonif_extraord: bonifExtraord,
+        bonif_extraord_trunca: bonifExtraordTrunc,
+        feriado: feriados,
+        horas_extras: horasExtras,
+        total_bruto: totalBruto
       };
 
       // Construir detalle de aportes y descuentos
+      const tipoPension = remuneracion.tipo_pension?.toUpperCase() ?? '';
       const detalleAportesDescuentos: DetalleAportesDescuentos = {
         essalud: decimalToNumber(remuneracion.essalud),
-        onp_snp: remuneracion.tipo_pension === 'SNP' || remuneracion.tipo_pension === 'ONP'
+        onp_snp: tipoPension === 'SNP' || tipoPension === 'ONP'
           ? decimalToNumber(remuneracion.afp)
           : 0,
         quinta_categoria: decimalToNumber(remuneracion.quinta_categoria),
-        afp_spp: remuneracion.tipo_pension?.startsWith('AFP')
+        afp_spp: tipoPension.includes('SPP') || tipoPension.includes('AFP')
           ? decimalToNumber(remuneracion.afp_total)
           : 0,
         dscto_judicial: decimalToNumber(remuneracion.dscto_judicial),
@@ -169,11 +191,11 @@ export class BoletaPagoService {
       };
 
       // Construir totales
-      // neto_a_recibir = TOTAL REMUN - F.PENS - AFP TOTAL (solo descuentos previsionales)
+      const totalDscto = decimalToNumber(remuneracion.total_dscto);
       const totales: TotalesBoleta = {
         total_aportes: decimalToNumber(remuneracion.total_aportes),
-        total_descuentos: decimalToNumber(remuneracion.total_dscto),
-        neto_a_recibir: decimalToNumber(remuneracion.total_remun) - decimalToNumber(remuneracion.afp_total)
+        total_descuentos: totalDscto,
+        neto_a_recibir: Math.max(0, totalBruto - totalDscto)
       };
 
       // Construir fecha y lugar

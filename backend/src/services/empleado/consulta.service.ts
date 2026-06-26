@@ -24,6 +24,7 @@ export const obtenerEmpleadoPorId = async (
         contacto: true,
         documentacion: true,
         contratos: {
+          where: { periodo_laboral_id: null },
           orderBy: {
             numero_contrato: 'asc',
           },
@@ -89,6 +90,7 @@ export const obtenerEmpleadosActivos = async (): Promise<MatrizPersonalResponse>
         contacto: true,
         documentacion: true,
         contratos: {
+          where: { periodo_laboral_id: null },
           orderBy: {
             numero_contrato: 'asc',
           },
@@ -164,6 +166,7 @@ export const obtenerEmpleadosPorArea = async (
         contacto: true,
         documentacion: true,
         contratos: {
+          where: { periodo_laboral_id: null },
           orderBy: {
             numero_contrato: 'asc',
           },

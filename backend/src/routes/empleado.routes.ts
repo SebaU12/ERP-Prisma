@@ -56,6 +56,10 @@ router.put('/empleado/:dni', EmpleadoController.actualizarEmpleadoIndividual);
 
 router.post('/empleado/:dni/cesar', EmpleadoController.cesarEmpleado);
 
+router.post('/empleado/:dni/reintegrar', EmpleadoController.reintegrarEmpleado);
+
+router.get('/:id/historial-laboral', EmpleadoController.obtenerHistorialLaboral);
+
 router.get('/tipos', EmpleadoController.obtenerTiposEmpleado);
 
 router.get('/activos', EmpleadoController.obtenerEmpleadosActivos);

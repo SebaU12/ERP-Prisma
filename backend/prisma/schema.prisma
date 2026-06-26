@@ -42,10 +42,32 @@ model Empleado {
   tareo_empleados     TareoEmpleado[]
   remuneraciones_mensuales RemuneracionMensual[]
   movimientos_planilla MovimientoPlanilla[]
+  periodos_laborales  PeriodoLaboral[]
 
   @@index([apellido_paterno, apellido_materno], map: "idx_empleados_apellidos")
   @@index([apellido_paterno, apellido_materno, nombres], map: "idx_empleados_nombre_completo")
   @@map("empleados")
+}
+
+model PeriodoLaboral {
+  id             Int       @id @default(autoincrement())
+  empleado_id    Int
+  numero_periodo Int
+  tipo_periodo   String    @db.VarChar(20)
+  tipo_empleado  String?   @db.VarChar(20)
+  fecha_inicio   DateTime  @db.Date
+  fecha_fin      DateTime? @db.Date
+  motivo_cese    String?   @db.VarChar(100)
+  observaciones  String?   @db.Text
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+  empleado       Empleado   @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+  contratos      Contrato[]
+
+  @@unique([empleado_id, numero_periodo])
+  @@index([empleado_id], map: "idx_periodos_empleado")
+  @@index([fecha_inicio, fecha_fin], map: "idx_periodos_fechas")
+  @@map("periodos_laborales")
 }
 
 model InformacionLaboral {
@@ -76,23 +98,25 @@ model InformacionLaboral {
 }
 
 model Contrato {
-  id                 Int       @id @default(autoincrement())
+  id                 Int             @id @default(autoincrement())
   empleado_id        Int
+  periodo_laboral_id Int?            // null = período activo actual; asignado al cerrar un período
   numero_contrato    Int
-  tipo_contrato      String    @db.VarChar(50)
-  fecha_inicio       DateTime  @db.Date
-  fecha_vencimiento  DateTime? @db.Date
-  estado             String    @default("VIGENTE") @db.VarChar(20)
-  observaciones      String?   @db.Text
-  motivo_renovacion  String?   @db.VarChar(100)
-  salario_contrato   Decimal?  @db.Decimal(10, 2)
-  created_at         DateTime  @default(now())
-  updated_at         DateTime  @updatedAt
+  tipo_contrato      String          @db.VarChar(50)
+  fecha_inicio       DateTime        @db.Date
+  fecha_vencimiento  DateTime?       @db.Date
+  estado             String          @default("VIGENTE") @db.VarChar(20)
+  observaciones      String?         @db.Text
+  motivo_renovacion  String?         @db.VarChar(100)
+  salario_contrato   Decimal?        @db.Decimal(10, 2)
+  created_at         DateTime        @default(now())
+  updated_at         DateTime        @updatedAt
   created_by         Int?
-  empleado           Empleado  @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+  empleado           Empleado        @relation(fields: [empleado_id], references: [id], onDelete: Cascade)
+  periodo_laboral    PeriodoLaboral? @relation(fields: [periodo_laboral_id], references: [id])
 
-  @@unique([empleado_id, numero_contrato])
-  @@index([empleado_id, numero_contrato(sort: Desc)], map: "idx_contratos_empleado_numero")
+  @@unique([empleado_id, periodo_laboral_id, numero_contrato])
+  @@index([empleado_id, periodo_laboral_id, numero_contrato(sort: Desc)], map: "idx_contratos_empleado_numero")
   @@index([fecha_vencimiento, estado], map: "idx_contratos_vigencia")
   @@index([empleado_id, estado], map: "idx_contratos_activos")
   @@map("contratos")
@@ -334,6 +358,11 @@ model RemuneracionMensual {
   neto_pagar                Decimal?  @default(0) @db.Decimal(12, 2)
   essalud                   Decimal?  @default(0) @db.Decimal(10, 2)
   total_aportes             Decimal?  @default(0) @db.Decimal(12, 2)
+  tipo_unidad_tareo         String?   @db.VarChar(50)
+  sueldo_base               Decimal?  @default(0) @db.Decimal(10, 2)
+  bono_vueltas              Decimal?  @default(0) @db.Decimal(10, 2)
+  descuento_dias            Decimal?  @default(0) @db.Decimal(10, 2)
+  sueldo_real               Decimal?  @default(0) @db.Decimal(12, 2)
   created_at                DateTime  @default(now())
   updated_at                DateTime  @updatedAt
   empleado                  Empleado? @relation(fields: [empleado_id], references: [id], onDelete: SetNull)

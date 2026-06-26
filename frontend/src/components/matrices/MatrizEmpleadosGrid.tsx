@@ -406,6 +406,18 @@ export function MatrizEmpleadosGrid({
 						width: 120,
 						cellStyle: { backgroundColor: '#fee', color: '#c00' },
 					},
+					{
+						field: 'periodo_inicio',
+						headerName: 'Inicio Periodo',
+						width: 130,
+						cellStyle: { backgroundColor: '#fff8e1', color: '#7c5d00' },
+					},
+					{
+						field: 'periodo_fin',
+						headerName: 'Fin Periodo',
+						width: 130,
+						cellStyle: { backgroundColor: '#fff8e1', color: '#7c5d00' },
+					},
 				],
 			});
 		} else {

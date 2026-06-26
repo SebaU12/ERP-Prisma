@@ -22,6 +22,19 @@ function decimalToNumber(value: unknown): number {
   return typeof value === 'number' ? value : Number(value);
 }
 
+/**
+ * Monto a acreditar en cuenta bancaria:
+ *   sueldo_real (sueldo_base ± bonos/descuentos de vueltas) − total_dscto (AFP/SNP, judiciales, etc.)
+ * Si sueldo_real no fue calculado aún (valor 0), cae al neto_pagar clásico como fallback.
+ */
+function netoDeposito(rem: { sueldo_real: unknown; total_dscto: unknown; neto_pagar: unknown }): number {
+  const sueldoReal = decimalToNumber(rem.sueldo_real);
+  if (sueldoReal > 0) {
+    return Math.max(0, sueldoReal - decimalToNumber(rem.total_dscto));
+  }
+  return decimalToNumber(rem.neto_pagar);
+}
+
 /** Converts "GARCIA LOPEZ JUAN CARLOS" → "Garcia Lopez Juan Carlos" */
 function toTitleCase(str: string): string {
   return str.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
@@ -121,7 +134,7 @@ async function generarScotiabank(
     // Copy styles from the template data row for every additional row
     if (idx > 0) copyRowStyles(ws, FIRST_DATA_ROW, row, 12);
 
-    const neto = decimalToNumber(rem.neto_pagar);
+    const neto = netoDeposito(rem);
     totalNeto += neto;
 
     const tipoDoc = esPeruano(rem.empleado?.nacionalidad) ? 'DNI' : 'CARNET EXTRANJERÍA';
@@ -193,7 +206,7 @@ async function generarBCP(
 
     if (idx > 0) copyRowStyles(ws, FIRST_DATA_ROW, row, 10);
 
-    const neto = decimalToNumber(rem.neto_pagar);
+    const neto = netoDeposito(rem);
     totalNeto += neto;
 
     const nombreCompleto = toTitleCase(
@@ -267,7 +280,7 @@ async function generarBanBif(
     const tipoDoc = esPeruano(rem.empleado?.nacionalidad) ? 'DNI' : 'Carnet de Extranjería';
     const cuenta = rem.empleado?.informacion_bancaria?.numero_cuenta ?? '';
     const ubicacion = rem.empleado?.informacion_laboral?.ubicacion ?? '';
-    const neto = decimalToNumber(rem.neto_pagar);
+    const neto = netoDeposito(rem);
 
     ws.row(row).cell(2).value(tipoDoc);                         // B
     ws.row(row).cell(3).value(rem.dni);                         // C
@@ -357,7 +370,7 @@ async function generarBBVA(
 
       const cuenta = rem.empleado?.informacion_bancaria?.numero_cuenta ?? '';
       const ubicacion = rem.empleado?.informacion_laboral?.ubicacion ?? '';
-      const neto = decimalToNumber(rem.neto_pagar);
+      const neto = netoDeposito(rem);
 
       wsDet.row(row).cell(3).value('L');                               // C
       wsDet.row(row).cell(4).value(rem.dni);                           // D
@@ -422,7 +435,7 @@ async function generarInterbank(
     const tipoDoc = esPeruano(rem.empleado?.nacionalidad) ? '1' : '2';
     const cuenta = rem.empleado?.informacion_bancaria?.numero_cuenta ?? '';
     const celular = rem.empleado?.contacto?.telefono_movil ?? '';
-    const neto = decimalToNumber(rem.neto_pagar);
+    const neto = netoDeposito(rem);
 
     ws.row(row).cell(3).value(rem.dni);                            // C - Código trabajador
     ws.row(row).cell(4).value(tipoDoc);                            // D - Tipo de Documento

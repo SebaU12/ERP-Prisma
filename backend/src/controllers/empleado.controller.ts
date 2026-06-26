@@ -3,9 +3,19 @@ import { EmpleadoService } from '../services/empleado.service';
 import { ExcelGeneratorService } from '../services/excelGenerator.service';
 import { ExcelCreationProcessorService } from '../services/excelCreationProcessor.service';
 import type { ApiResponse, ApiErrorResponse } from '../types/api.types';
-import type { MatrizPersonalResponse, EmpleadoMatrizPersonal, ResumenActualizacionMasiva,
-ResultadoActualizacionIndividual, CreacionEmpleadoRequest, ResultadoCreacionEmpleado, 
-  ResultadoCeseEmpleado, ResumenCreacionMasiva} from '../types/empleado.types';
+import type {
+  MatrizPersonalResponse,
+  EmpleadoMatrizPersonal,
+  ResumenActualizacionMasiva,
+  ResultadoActualizacionIndividual,
+  CreacionEmpleadoRequest,
+  ResultadoCreacionEmpleado,
+  ResultadoCeseEmpleado,
+  ResultadoReintegroEmpleado,
+  HistorialLaboralResponse,
+  ResumenCreacionMasiva,
+  ReintegroEmpleadoRequest,
+} from '../types/empleado.types';
 
 export class EmpleadoController {
   
@@ -815,6 +825,146 @@ export class EmpleadoController {
         timestamp: new Date().toISOString()
       };
 
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async reintegrarEmpleado(req: Request, res: Response): Promise<void> {
+    try {
+      const dniParam = req.params.dni;
+
+      if (!dniParam || typeof dniParam !== 'string' || dniParam.trim() === '') {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'El parametro "dni" es requerido',
+          timestamp: new Date().toISOString(),
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const dni = dniParam.trim();
+
+      if (!/^\d{7,8}$/.test(dni)) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'El DNI debe tener 7 u 8 digitos numericos',
+          timestamp: new Date().toISOString(),
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const { fecha_reingreso, tipo_empleado, nuevo_salario, motivo_cese_anterior, observaciones } =
+        req.body as ReintegroEmpleadoRequest;
+
+      if (!fecha_reingreso || typeof fecha_reingreso !== 'string' || fecha_reingreso.trim() === '') {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'El campo "fecha_reingreso" es requerido en el body',
+          error: { ejemplo: { fecha_reingreso: '01/03/2025', tipo_empleado: 'OPERATIVO' } },
+          timestamp: new Date().toISOString(),
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      if (!tipo_empleado || !['OPERATIVO', 'ADMINISTRATIVO'].includes(tipo_empleado)) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'El campo "tipo_empleado" es requerido. Valores permitidos: OPERATIVO, ADMINISTRATIVO',
+          timestamp: new Date().toISOString(),
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      console.log(`Reintegrando empleado con DNI: ${dni}, Fecha de reingreso: ${fecha_reingreso}`);
+
+      const resultado = await EmpleadoService.reintegrarEmpleado(
+        dni,
+        fecha_reingreso,
+        tipo_empleado,
+        nuevo_salario,
+        motivo_cese_anterior,
+        observaciones
+      );
+
+      if (!resultado.success) {
+        const statusCode = resultado.errores?.includes('Empleado no encontrado') ? 404 : 400;
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: resultado.mensaje,
+          error: resultado.errores,
+          timestamp: new Date().toISOString(),
+        };
+        res.status(statusCode).json(errorResponse);
+        return;
+      }
+
+      const response: ApiResponse<ResultadoReintegroEmpleado> = {
+        success: true,
+        message: resultado.mensaje,
+        data: resultado,
+        timestamp: new Date().toISOString(),
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en reintegrarEmpleado:', error);
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: error instanceof Error ? error.message : 'Error interno del servidor al reintegrar empleado',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString(),
+      };
+      res.status(500).json(errorResponse);
+    }
+  }
+
+  static async obtenerHistorialLaboral(req: Request, res: Response): Promise<void> {
+    try {
+      const idParam = req.params.id;
+      const empleadoId = parseInt(idParam, 10);
+
+      if (isNaN(empleadoId)) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: 'ID de empleado invalido',
+          timestamp: new Date().toISOString(),
+        };
+        res.status(400).json(errorResponse);
+        return;
+      }
+
+      const historial = await EmpleadoService.obtenerHistorialLaboral(empleadoId);
+
+      if (!historial) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          message: `No se encontro empleado con ID ${empleadoId}`,
+          timestamp: new Date().toISOString(),
+        };
+        res.status(404).json(errorResponse);
+        return;
+      }
+
+      const response: ApiResponse<HistorialLaboralResponse> = {
+        success: true,
+        message: `Historial laboral obtenido: ${historial.total_periodos} periodo(s) registrado(s)`,
+        data: historial,
+        timestamp: new Date().toISOString(),
+      };
+
+      res.status(200).json(response);
+    } catch (error) {
+      console.error('Error en obtenerHistorialLaboral:', error);
+      const errorResponse: ApiErrorResponse = {
+        success: false,
+        message: error instanceof Error ? error.message : 'Error interno del servidor al obtener historial',
+        error: process.env.NODE_ENV === 'development' ? error : undefined,
+        timestamp: new Date().toISOString(),
+      };
       res.status(500).json(errorResponse);
     }
   }

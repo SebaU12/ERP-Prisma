@@ -49,6 +49,8 @@ export interface EmpleadoMatriz {
   vencimiento_contrato: string
   observacion: string
   fecha_ceses: string | null
+  periodo_inicio: string | null
+  periodo_fin: string | null
   '0_3': number
   '3_6': number
   '6_9': number

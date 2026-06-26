@@ -89,7 +89,7 @@ export class PagosExcelService {
     const worksheet = workbook.addWorksheet('Hoja1');
 
     // ── Título ────────────────────────────────────────────────────────────────
-    worksheet.mergeCells('A1:AI1');
+    worksheet.mergeCells('A1:AK1');
     const titulo = worksheet.getCell('A1');
     titulo.value     = `PLANILLA DE REMUNERACIONES - ${mesNombre.toUpperCase()} ${anio}`;
     titulo.font      = { size: 14, bold: true };
@@ -251,6 +251,8 @@ export class PagosExcelService {
       { col: 'AC', label: 'PRESTAMOS',           width: 11 },
       { col: 'AD', label: 'TARDANZAS',           width: 11 },
       { col: 'AG', label: 'ESSALUD',             width: 12 },
+      { col: 'AJ', label: 'SUELDO BASE',         width: 13 },
+      { col: 'AK', label: 'SUELDO REAL',         width: 13 },
     ];
 
     // Columnas que fusionan filas 22-23
@@ -364,13 +366,13 @@ export class PagosExcelService {
       quinta_categoria: unknown; dscto_judicial: unknown;
       descto_inasist: unknown; prestamos: unknown; tardanzas: unknown;
       total_dscto: unknown; neto_pagar: unknown; essalud: unknown;
-      total_aportes: unknown;
+      total_aportes: unknown; sueldo_base: unknown; sueldo_real: unknown;
     },
     afpCodigo: number
   ): void {
     const row    = worksheet.getRow(fila);
     const esSNP  = afpCodigo === 0;
-    const base   = `(Q${fila}-L${fila}-K${fila}-O${fila}-P${fila})`;
+    const base   = `AJ${fila}`;
 
     const n = (v: unknown) => Number(v) || 0;
 
@@ -410,7 +412,7 @@ export class PagosExcelService {
     // --- Descuentos previsionales ---
     // R: F.PENS (SNP/ONP)
     row.getCell('R').value = {
-      formula: `=ROUND(IF(D${fila}=0,(Q${fila}-K${fila}-L${fila}-O${fila}-P${fila})*$R$${FILA_TASAS_LEGALES},0),2)`,
+      formula: `=ROUND(IF(D${fila}=0,AJ${fila}*$R$${FILA_TASAS_LEGALES},0),2)`,
       result:  esSNP ? n(registro.afp) : 0
     };
 
@@ -472,16 +474,22 @@ export class PagosExcelService {
 
     // AG: ESSALUD (aporte empleador)
     row.getCell('AG').value = {
-      formula: `=ROUND(IF(Q${fila}>0,(Q${fila}-L${fila}-K${fila}-O${fila}-P${fila})*$AG$${FILA_TASAS_LEGALES},0),2)`,
+      formula: `=ROUND(IF(AJ${fila}>0,AJ${fila}*$AG$${FILA_TASAS_LEGALES},0),2)`,
       result:  n(registro.essalud)
     };
 
     // AI: TOTAL APORTES = ESSALUD
     row.getCell('AI').value = { formula: `=AG${fila}`, result: n(registro.total_aportes) };
 
+    // AJ: SUELDO BASE (base para cálculos previsionales AFP/SNP/ESSALUD)
+    row.getCell('AJ').value = n(registro.sueldo_base);
+
+    // AK: SUELDO REAL (sueldo_base - descuentos + bonos vueltas)
+    row.getCell('AK').value = n(registro.sueldo_real);
+
     // Formato numérico monetario
     const colsNum = ['G','H','I','J','K','L','M','N','O','P','Q','R','T','U','V','W','X','Y','Z',
-                     'AA','AB','AC','AD','AE','AF','AG','AI'];
+                     'AA','AB','AC','AD','AE','AF','AG','AI','AJ','AK'];
     for (const col of colsNum) {
       row.getCell(col).numFmt = '#,##0.00';
     }
@@ -550,7 +558,7 @@ export class PagosExcelService {
     row.getCell('B').alignment = { horizontal: 'right' };
 
     const colsSuma = ['F','G','H','I','J','K','L','M','N','O','P','Q','R','T','U','V','W','X','Y',
-                      'Z','AA','AB','AC','AD','AE','AF','AG','AI'];
+                      'Z','AA','AB','AC','AD','AE','AF','AG','AI','AJ','AK'];
     for (const col of colsSuma) {
       const cell    = row.getCell(col);
       cell.value    = { formula: `=SUM(${col}${filaInicio}:${col}${filaFin})`, result: 0 };
