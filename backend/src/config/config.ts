@@ -36,6 +36,9 @@ interface Config {
     warnLog: boolean;
     errorLog: boolean;
   };
+  rrhh: {
+    modoPruebas: boolean;
+  };
 }
 
 const config: Config = {
@@ -71,6 +74,9 @@ const config: Config = {
     infoLog: process.env.PRISMA_INFO_LOG === 'true',
     warnLog: process.env.PRISMA_WARN_LOG === 'true' || true,
     errorLog: process.env.PRISMA_ERROR_LOG === 'true' || true,
+  },
+  rrhh: {
+    modoPruebas: process.env.RRHH_MODO_PRUEBAS === 'true',
   },
 };
 

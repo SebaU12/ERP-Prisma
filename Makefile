@@ -1,13 +1,14 @@
 .PHONY: help \
-        dev dev-db dev-backend dev-frontend \
+        dev dev-db dev-down dev-backend dev-frontend \
         prod-up prod-down prod-build prod-logs prod-restart \
         install install-backend install-frontend \
         engines-download \
         db-setup db-generate db-push db-migrate db-migrate-prod db-seed db-reset db-studio db-init db-import \
+        db-backup db-backup-gz db-restore db-restore-latest db-backup-list \
         build build-backend build-frontend \
         lint lint-backend lint-frontend \
         logs-backend logs-frontend \
-        clean clean-backend clean-frontend
+        clean clean-backend clean-frontend stop-dev stop-prod
 
 # ─── Colores ─────────────────────────────────────────────────────────────────
 CYAN  := \033[0;36m
@@ -22,6 +23,13 @@ ENGINE_BASE  := https://binaries.prisma.sh/all_commits/$(ENGINE_HASH)/debian-ope
 ENGINES_DIR  := $(CURDIR)/backend/.prisma-engines
 ENGINE_LIB   := $(ENGINES_DIR)/libquery_engine.so.node
 ENGINE_SCHEMA := $(ENGINES_DIR)/schema-engine
+BACKUPS_DIR := $(CURDIR)/backups/postgres
+BACKUP_FILE ?= $(BACKUPS_DIR)/erp_prisma_db_$(shell date +%Y%m%d_%H%M%S).sql
+BACKUP_GZ_FILE ?= $(BACKUPS_DIR)/erp_prisma_db_$(shell date +%Y%m%d_%H%M%S).sql.gz
+RESTORE_FILE ?=
+POSTGRES_CONTAINER ?= erp_postgres
+POSTGRES_DB ?= erp_prisma_db
+POSTGRES_USER ?= erp_user
 
 NIX_OPENSSL     := $(shell nix-build '<nixpkgs>' -A openssl.out --no-out-link 2>/dev/null)
 NIX_OPENSSL_BIN := $(shell nix-build '<nixpkgs>' -A openssl.bin --no-out-link 2>/dev/null)
@@ -50,15 +58,18 @@ help:
 	@echo ""
 	@echo "$(CYAN)ERP Prisma — Comandos disponibles$(RESET)"
 	@echo ""
-	@echo "$(GREEN)DEV (DB en Docker, backend y frontend en local)$(RESET)"
-	@echo "  make dev              Levanta DB + muestra instrucciones para backend/frontend"
+	@echo "$(GREEN)DEV (stack completo en Docker o apps en local)$(RESET)"
+	@echo "  make dev              Levanta frontend + backend + DB + pgAdmin en Docker"
 	@echo "  make dev-db           Levanta solo PostgreSQL + pgAdmin en Docker"
+	@echo "  make dev-down         Detiene el stack de desarrollo Docker"
+	@echo "  make stop-dev         Alias de make dev-down"
 	@echo "  make dev-backend      Inicia el backend en modo watch"
 	@echo "  make dev-frontend     Inicia el frontend con Turbopack"
 	@echo ""
 	@echo "$(GREEN)PRODUCCIÓN (stack completo en Docker)$(RESET)"
-	@echo "  make prod-up          Levanta todo el stack (DB + backend)"
+	@echo "  make prod-up          Levanta todo el stack (DB + backend + frontend)"
 	@echo "  make prod-down        Detiene y elimina los contenedores"
+	@echo "  make stop-prod        Alias de make prod-down"
 	@echo "  make prod-build       Reconstruye imágenes y levanta el stack"
 	@echo "  make prod-restart     Reinicia el backend (útil tras cambios)"
 	@echo "  make prod-logs        Logs en tiempo real de todos los servicios"
@@ -73,6 +84,11 @@ help:
 	@echo "  make db-reset         Resetea la base de datos (DESTRUCTIVO)"
 	@echo "  make db-studio        Abre Prisma Studio en el navegador"
 	@echo "  make db-migrate-periodos  Migra periodos_laborales en empleados existentes"
+	@echo "  make db-backup        Crea un backup SQL en backups/postgres/"
+	@echo "  make db-backup-gz     Crea un backup SQL comprimido (.sql.gz)"
+	@echo "  make db-backup-list   Lista backups disponibles"
+	@echo "  make db-restore RESTORE_FILE=...  Restaura un backup SQL (DESTRUCTIVO)"
+	@echo "  make db-restore-latest  Restaura el backup mas reciente (DESTRUCTIVO)"
 	@echo ""
 	@echo "$(GREEN)NIXOS$(RESET)"
 	@echo "  make engines-download Descarga engines Prisma para NixOS (solo primera vez)"
@@ -91,17 +107,21 @@ help:
 	@echo ""
 
 # ─── DEV ─────────────────────────────────────────────────────────────────────
-dev: dev-db
-	@echo ""
-	@echo "$(CYAN)Base de datos lista. Abre dos terminales adicionales y ejecuta:$(RESET)"
-	@echo "  Terminal 2 → make dev-backend"
-	@echo "  Terminal 3 → make dev-frontend"
-	@echo ""
+dev:
+	@echo "$(CYAN)Levantando stack completo de desarrollo en Docker...$(RESET)"
+	docker compose -f docker-compose.dev.yaml up -d --build
+	@echo "$(GREEN)Frontend: http://localhost:3000 | Backend: http://localhost:3001 | pgAdmin: http://localhost:8080$(RESET)"
 
 dev-db:
 	@echo "$(CYAN)Levantando PostgreSQL y pgAdmin...$(RESET)"
-	docker compose -f docker-compose.dev.yaml up -d
+	docker compose -f docker-compose.dev.yaml up -d postgres pgadmin
 	@echo "$(GREEN)PostgreSQL: localhost:5432 | pgAdmin: http://localhost:8080$(RESET)"
+
+dev-down:
+	@echo "$(CYAN)Deteniendo stack de desarrollo...$(RESET)"
+	docker compose -f docker-compose.dev.yaml down
+
+stop-dev: dev-down
 
 dev-backend:
 	@echo "$(CYAN)Iniciando backend en modo watch...$(RESET)"
@@ -115,11 +135,13 @@ dev-frontend:
 prod-up:
 	@echo "$(CYAN)Levantando stack de producción...$(RESET)"
 	docker compose up -d
-	@echo "$(GREEN)Backend: http://localhost:3001 | pgAdmin: http://localhost:8080$(RESET)"
+	@echo "$(GREEN)Frontend: http://localhost:3000 | Backend: http://localhost:3001 | pgAdmin: http://localhost:8080$(RESET)"
 
 prod-down:
 	@echo "$(CYAN)Deteniendo stack de producción...$(RESET)"
 	docker compose down
+
+stop-prod: prod-down
 
 prod-build:
 	@echo "$(CYAN)Reconstruyendo imágenes y levantando stack...$(RESET)"
@@ -155,6 +177,8 @@ db-generate: $(ENGINE_LIB)
 db-push: $(ENGINE_LIB)
 	@echo "$(CYAN)Sincronizando schema con la base de datos...$(RESET)"
 	cd backend && $(PRISMA_ENV) npm run db:push
+	@echo "$(CYAN)Insertando datos base (tipos, AFP, planilla)...$(RESET)"
+	cd backend && $(PRISMA_ENV) node prisma/seed/init-base.js
 
 db-migrate: $(ENGINE_LIB)
 	@echo "$(CYAN)Ejecutando migraciones (dev)...$(RESET)"
@@ -181,6 +205,10 @@ db-init: $(ENGINE_LIB)
 	@echo "$(CYAN)Insertando datos base (tipos, AFP, planilla)...$(RESET)"
 	cd backend && $(PRISMA_ENV) node prisma/seed/init-base.js
 
+db-seed-auth: $(ENGINE_LIB)
+	@echo "$(CYAN)Insertando roles y usuario admin inicial...$(RESET)"
+	cd backend && $(PRISMA_ENV) node prisma/seed/seed-auth.js
+
 db-clean-empleados: $(ENGINE_LIB)
 	@echo "$(CYAN)Eliminando todos los empleados (y sus datos relacionados)...$(RESET)"
 	@read -p "¿Seguro? Esto borra todos los empleados. [y/N] " confirm && [ "$$confirm" = "y" ]
@@ -198,6 +226,62 @@ db-import: $(ENGINE_LIB)
 db-migrate-periodos: $(ENGINE_LIB)
 	@echo "$(CYAN)Migrando periodos_laborales para empleados existentes...$(RESET)"
 	cd backend && $(PRISMA_ENV) node prisma/seed/migrate-periodos-laborales.js
+
+db-update-ubicacion: $(ENGINE_LIB)
+	@echo "$(CYAN)Actualizando ubicacion y area desde datos.csv...$(RESET)"
+	cd backend && $(PRISMA_ENV) npx tsx scripts/update-ubicacion-area.ts
+
+db-reset-utilidades: $(ENGINE_LIB)
+	@echo "$(CYAN)Eliminando período de utilidades anio_pago=$(or $(ANIO),2026) (solo para pruebas)...$(RESET)"
+	cd backend && $(PRISMA_ENV) npx tsx scripts/reset-utilidades.ts $(or $(ANIO),2026)
+
+db-backup:
+	@echo "$(CYAN)Creando backup PostgreSQL...$(RESET)"
+	@mkdir -p "$(BACKUPS_DIR)"
+	docker exec -e PGPASSWORD=erp_password_2024 "$(POSTGRES_CONTAINER)" pg_dump -U "$(POSTGRES_USER)" -d "$(POSTGRES_DB)" --clean --if-exists --no-owner --no-privileges > "$(BACKUP_FILE)"
+	@echo "$(GREEN)Backup creado en: $(BACKUP_FILE)$(RESET)"
+
+db-backup-gz:
+	@echo "$(CYAN)Creando backup PostgreSQL comprimido...$(RESET)"
+	@mkdir -p "$(BACKUPS_DIR)"
+	docker exec -e PGPASSWORD=erp_password_2024 "$(POSTGRES_CONTAINER)" pg_dump -U "$(POSTGRES_USER)" -d "$(POSTGRES_DB)" --clean --if-exists --no-owner --no-privileges | gzip > "$(BACKUP_GZ_FILE)"
+	@echo "$(GREEN)Backup comprimido creado en: $(BACKUP_GZ_FILE)$(RESET)"
+
+db-backup-list:
+	@mkdir -p "$(BACKUPS_DIR)"
+	@printf "$(CYAN)Backups disponibles:$(RESET)\n"
+	@ls -1 "$(BACKUPS_DIR)"
+
+db-restore:
+	@test -n "$(RESTORE_FILE)" || (echo "Uso: make db-restore RESTORE_FILE=$(BACKUPS_DIR)/archivo.sql" && exit 1)
+	@test -f "$(RESTORE_FILE)" || (echo "No existe el archivo: $(RESTORE_FILE)" && exit 1)
+	@echo "$(CYAN)Restaurando backup en $(POSTGRES_DB)...$(RESET)"
+	@read -p "¿Seguro? Esto reemplazará el contenido actual de la base de datos. [y/N] " confirm && [ "$$confirm" = "y" ]
+	@if printf '%s' "$(RESTORE_FILE)" | grep -q '\.gz$$'; then \
+		gunzip -c "$(RESTORE_FILE)" | docker exec -i -e PGPASSWORD=erp_password_2024 "$(POSTGRES_CONTAINER)" psql -U "$(POSTGRES_USER)" -d "$(POSTGRES_DB)"; \
+	else \
+		docker exec -i -e PGPASSWORD=erp_password_2024 "$(POSTGRES_CONTAINER)" psql -U "$(POSTGRES_USER)" -d "$(POSTGRES_DB)" < "$(RESTORE_FILE)"; \
+	fi
+	@echo "$(GREEN)Restore completado desde: $(RESTORE_FILE)$(RESET)"
+
+db-restore-latest:
+	@LATEST_FILE="$$(ls -1t "$(BACKUPS_DIR)"/*.sql "$(BACKUPS_DIR)"/*.sql.gz 2>/dev/null | head -n 1)"; \
+	if [ -z "$$LATEST_FILE" ]; then \
+		echo "No se encontraron backups en $(BACKUPS_DIR)"; \
+		exit 1; \
+	fi; \
+	$(MAKE) db-restore RESTORE_FILE="$$LATEST_FILE"
+
+import-prestamos: $(ENGINE_LIB)
+	@test -n "$(FILE)" || (echo "Uso: make import-prestamos FILE=/ruta/al/archivo.csv" && exit 1)
+	@echo "$(CYAN)Importando préstamos desde $(FILE)...$(RESET)"
+	cd backend && $(PRISMA_ENV) npx tsx scripts/importar-prestamos.ts "$(FILE)"
+
+import-historico-remuneraciones: $(ENGINE_LIB)
+	@test -n "$(REMUN)" || (echo "Uso: make import-historico-remuneraciones REMUN=/ruta/remun.csv QUINTAS=/ruta/quintas.csv" && exit 1)
+	@test -n "$(QUINTAS)" || (echo "Uso: make import-historico-remuneraciones REMUN=/ruta/remun.csv QUINTAS=/ruta/quintas.csv" && exit 1)
+	@echo "$(CYAN)Importando histórico remuneraciones/quintas...$(RESET)"
+	cd backend && $(PRISMA_ENV) npx tsx scripts/importar-historico-remuneraciones.ts "$(REMUN)" "$(QUINTAS)"
 
 # ─── INSTALACIÓN ─────────────────────────────────────────────────────────────
 install: install-backend install-frontend

@@ -21,7 +21,7 @@ model TipoEmpleado {
 
 model Empleado {
   id                  Int                  @id @default(autoincrement())
-  dni                 String               @unique @db.VarChar(8)
+  dni                 String               @unique @db.VarChar(30)
   apellido_paterno    String               @db.VarChar(50)
   apellido_materno    String               @db.VarChar(50)
   nombres             String               @db.VarChar(100)
@@ -43,6 +43,10 @@ model Empleado {
   remuneraciones_mensuales RemuneracionMensual[]
   movimientos_planilla MovimientoPlanilla[]
   periodos_laborales  PeriodoLaboral[]
+  prestamos           Prestamo[]
+  utilidades          UtilidadesEmpleado[]
+  reintegros          ReintegroDetalle[]
+  descansos_medicos   DescansoMedicoDetalle[]
 
   @@index([apellido_paterno, apellido_materno], map: "idx_empleados_apellidos")
   @@index([apellido_paterno, apellido_materno, nombres], map: "idx_empleados_nombre_completo")
@@ -151,12 +155,12 @@ model Contacto {
   id                           Int      @id @default(autoincrement())
   empleado_id                  Int      @unique
   direccion                    String   @db.Text
-  telefono_movil               String?  @db.VarChar(15)
-  telefono_fijo                String?  @db.VarChar(15)
+  telefono_movil               String?  @db.VarChar(30)
+  telefono_fijo                String?  @db.VarChar(30)
   email_personal               String?  @db.VarChar(100)
   email_corporativo            String?  @db.VarChar(100)
   contacto_emergencia_nombre   String?  @db.VarChar(100)
-  contacto_emergencia_telefono String?  @db.VarChar(15)
+  contacto_emergencia_telefono String?  @db.VarChar(30)
   contacto_emergencia_relacion String?  @db.VarChar(50)
   created_at                   DateTime @default(now())
   updated_at                   DateTime @updatedAt
@@ -171,7 +175,7 @@ model FondosPension {
   empleado_id         Int       @unique
   tipo_pension        String    @db.VarChar(10)
   afp_nombre          String?   @db.VarChar(50)
-  numero_cuspp        String?   @db.VarChar(12)
+  numero_cuspp        String?   @db.VarChar(20)
   fecha_afiliacion    DateTime? @db.Date
   comision_porcentaje Decimal?  @db.Decimal(5, 4)
   seguro_porcentaje   Decimal?  @db.Decimal(5, 4)
@@ -289,9 +293,9 @@ model TareoEmpleado {
   id                       Int       @id @default(autoincrement())
   tareo_id                 Int
   empleado_id              Int?
-  dni                      String    @db.VarChar(8)
+  dni                      String    @db.VarChar(30)
   zona                     String?   @db.VarChar(100)
-  placa                    String?   @db.VarChar(20)
+  placa                    String?   @db.VarChar(100)
   cut                      String?   @db.VarChar(50)
   tipo_unidad              String?   @db.VarChar(100)
   vueltas                  Int       @default(0)
@@ -304,6 +308,7 @@ model TareoEmpleado {
   dias_vacaciones          Int       @default(0)
   dias_cesado              Int       @default(0)
   dias_licencia_paternidad Int       @default(0)
+  dias_licencia_fallecimiento Int    @default(0)
   dias_licencia_sin_goce   Int       @default(0)
   dias_suspension          Int       @default(0)
   feriados_trabajados      Int       @default(0)
@@ -312,6 +317,7 @@ model TareoEmpleado {
   updated_at               DateTime  @updatedAt
   tareo                    Tareo     @relation(fields: [tareo_id], references: [id], onDelete: Cascade)
   empleado                 Empleado? @relation(fields: [empleado_id], references: [id], onDelete: SetNull)
+  detalle_dias             TareoEmpleadoDia[]
 
   @@index([tareo_id], map: "idx_tareo_empleados_tareo")
   @@index([dni], map: "idx_tareo_empleados_dni")
@@ -319,10 +325,29 @@ model TareoEmpleado {
   @@map("tareo_empleados")
 }
 
+model TareoEmpleadoDia {
+  id                    Int           @id @default(autoincrement())
+  tareo_empleado_id     Int
+  fecha                 DateTime      @db.Date
+  dia                   Int
+  marca_original        String        @db.VarChar(20)
+  codigo_estado         String        @db.VarChar(50)
+  es_feriado            Boolean       @default(false)
+  created_at            DateTime      @default(now())
+  updated_at            DateTime      @updatedAt
+  tareo_empleado        TareoEmpleado @relation(fields: [tareo_empleado_id], references: [id], onDelete: Cascade)
+
+  @@unique([tareo_empleado_id, dia])
+  @@index([fecha], map: "idx_tareo_empleado_dia_fecha")
+  @@index([codigo_estado], map: "idx_tareo_empleado_dia_estado")
+  @@index([tareo_empleado_id], map: "idx_tareo_empleado_dia_tareo_empleado")
+  @@map("tareo_empleados_dia")
+}
+
 model RemuneracionMensual {
   id                        Int       @id @default(autoincrement())
   empleado_id               Int?
-  dni                       String    @db.VarChar(8)
+  dni                       String    @db.VarChar(30)
   apellido_paterno          String    @db.VarChar(50)
   apellido_materno          String    @db.VarChar(50)
   nombres                   String    @db.VarChar(100)
@@ -354,6 +379,8 @@ model RemuneracionMensual {
   descto_inasist            Decimal?  @default(0) @db.Decimal(10, 2)
   prestamos                 Decimal?  @default(0) @db.Decimal(10, 2)
   tardanzas                 Decimal?  @default(0) @db.Decimal(10, 2)
+  reintegros                Decimal?  @default(0) @db.Decimal(10, 2)
+  reintegros_bonificacion   Decimal?  @default(0) @db.Decimal(10, 2)
   total_dscto               Decimal?  @default(0) @db.Decimal(12, 2)
   neto_pagar                Decimal?  @default(0) @db.Decimal(12, 2)
   essalud                   Decimal?  @default(0) @db.Decimal(10, 2)
@@ -363,6 +390,7 @@ model RemuneracionMensual {
   bono_vueltas              Decimal?  @default(0) @db.Decimal(10, 2)
   descuento_dias            Decimal?  @default(0) @db.Decimal(10, 2)
   sueldo_real               Decimal?  @default(0) @db.Decimal(12, 2)
+  origen_datos              String    @default("CALCULADO") @db.VarChar(30)
   created_at                DateTime  @default(now())
   updated_at                DateTime  @updatedAt
   empleado                  Empleado? @relation(fields: [empleado_id], references: [id], onDelete: SetNull)
@@ -403,6 +431,44 @@ model AfpTasa {
   @@map("afp_tasas")
 }
 
+model Prestamo {
+  id                      Int       @id @default(autoincrement())
+  empleado_id             Int?
+  dni                     String    @db.VarChar(30)
+  concepto_descuento      String    @db.VarChar(200)
+  sub_concepto_descuento  String    @db.VarChar(200)
+  deuda_total             Decimal   @db.Decimal(10, 2)
+  numero_cuotas           Int
+  fecha_inicio            DateTime  @db.Date
+  tipo_prestamo           String    @default("FORMAL") @db.VarChar(20)
+  estado                  String    @default("ACTIVO") @db.VarChar(20)
+  observaciones           String?   @db.Text
+  created_at              DateTime  @default(now())
+  updated_at              DateTime  @updatedAt
+  empleado                Empleado? @relation(fields: [empleado_id], references: [id], onDelete: SetNull)
+  cuotas                  PrestamoCuota[]
+
+  @@index([dni], map: "idx_prestamos_dni")
+  @@index([empleado_id], map: "idx_prestamos_empleado")
+  @@index([estado], map: "idx_prestamos_estado")
+  @@map("prestamos")
+}
+
+model PrestamoCuota {
+  id          Int      @id @default(autoincrement())
+  prestamo_id Int
+  anio        Int
+  mes         Int
+  monto       Decimal  @db.Decimal(10, 2)
+  origen      String   @default("AUTO") @db.VarChar(10)
+  prestamo    Prestamo @relation(fields: [prestamo_id], references: [id], onDelete: Cascade)
+
+  @@unique([prestamo_id, anio, mes])
+  @@index([prestamo_id])
+  @@index([anio, mes])
+  @@map("prestamo_cuotas")
+}
+
 model MovimientoPlanilla {
   id                    Int       @id @default(autoincrement())
   empleado_id           Int
@@ -429,4 +495,190 @@ model MovimientoPlanilla {
   @@index([mes, anio], map: "idx_mov_planilla_mes_anio")
   @@index([empleado_id], map: "idx_mov_planilla_empleado")
   @@map("movimientos_planilla")
+}
+
+// ---------------------------------------------------------------------------
+// Utilidades (participación de utilidades - Decreto Legislativo 892)
+// ---------------------------------------------------------------------------
+// Un período de utilidades corresponde al año fiscal anterior (anio_utilidades)
+// y se paga en algún mes del año siguiente (mes_pago / anio_pago).
+// La 5ta categoría incluye el monto recibido por el empleado SOLO a partir del
+// mes de pago; antes de ese mes no se proyecta ni se incluye en el histórico.
+// ---------------------------------------------------------------------------
+
+model UtilidadesPeriodo {
+  id               Int                  @id @default(autoincrement())
+  /// Año fiscal al que corresponden las utilidades (e.g. 2024)
+  anio_utilidades  Int
+  /// Mes en que se pagaron (1-12)
+  mes_pago         Int
+  /// Año en que se pagaron (puede diferir de anio_utilidades)
+  anio_pago        Int
+  /// Fecha exacta de pago (opcional, para referencia)
+  fecha_pago       DateTime?            @db.Date
+  estado           String               @default("PENDIENTE") @db.VarChar(20)
+  observaciones    String?              @db.Text
+  created_at       DateTime             @default(now())
+  updated_at       DateTime             @updatedAt
+  detalle          UtilidadesEmpleado[]
+
+  /// Solo puede haber un período de utilidades por año fiscal
+  @@unique([anio_utilidades])
+  @@index([anio_pago, mes_pago], map: "idx_utilidades_periodo_pago")
+  @@map("utilidades_periodos")
+}
+
+model UtilidadesEmpleado {
+  id               Int               @id @default(autoincrement())
+  periodo_id       Int
+  empleado_id      Int?
+  dni              String            @db.VarChar(30)
+  nombres          String            @db.VarChar(200)
+  /// Monto neto de utilidades recibido por el empleado
+  monto            Decimal           @db.Decimal(12, 2)
+  /// Datos adicionales provenientes del Excel (para display en grid)
+  estado_empleado  String?           @db.VarChar(20)
+  area             String?           @db.VarChar(100)
+  fecha_ingreso    String?           @db.VarChar(20)
+  cargo            String?           @db.VarChar(200)
+  banco            String?           @db.VarChar(100)
+  cuenta           String?           @db.VarChar(100)
+  cci              String?           @db.VarChar(100)
+  created_at       DateTime          @default(now())
+  updated_at       DateTime          @updatedAt
+  periodo          UtilidadesPeriodo @relation(fields: [periodo_id], references: [id], onDelete: Cascade)
+  empleado         Empleado?         @relation(fields: [empleado_id], references: [id], onDelete: SetNull)
+
+  @@unique([periodo_id, dni])
+  @@index([periodo_id], map: "idx_utilidades_emp_periodo")
+  @@index([dni], map: "idx_utilidades_emp_dni")
+  @@index([empleado_id], map: "idx_utilidades_emp_empleado")
+  @@map("utilidades_empleados")
+}
+
+model ReintegroPeriodo {
+  id            Int                @id @default(autoincrement())
+  mes           Int
+  anio          Int
+  observaciones String?            @db.Text
+  created_at    DateTime           @default(now())
+  updated_at    DateTime           @updatedAt
+  detalle       ReintegroDetalle[]
+
+  @@unique([mes, anio])
+  @@index([anio, mes], map: "idx_reintegros_periodo_mes_anio")
+  @@map("reintegros_periodos")
+}
+
+model ReintegroDetalle {
+  id                Int              @id @default(autoincrement())
+  periodo_id        Int
+  empleado_id       Int?
+  item              Int?
+  dni               String           @db.VarChar(30)
+  puesto            String?          @db.VarChar(200)
+  apellido_paterno  String?          @db.VarChar(100)
+  apellido_materno  String?          @db.VarChar(100)
+  nombres           String?          @db.VarChar(150)
+  comentario        String?          @db.Text
+  tipo_movimiento   String           @default("DESCUENTO") @db.VarChar(20)
+  reintegro_texto   String           @db.Text
+  vueltas_descontar Int              @default(0)
+  created_at        DateTime         @default(now())
+  updated_at        DateTime         @updatedAt
+  periodo           ReintegroPeriodo @relation(fields: [periodo_id], references: [id], onDelete: Cascade)
+  empleado          Empleado?        @relation(fields: [empleado_id], references: [id], onDelete: SetNull)
+
+  @@index([periodo_id], map: "idx_reintegros_det_periodo")
+  @@index([dni], map: "idx_reintegros_det_dni")
+  @@index([empleado_id], map: "idx_reintegros_det_empleado")
+  @@map("reintegros_detalle")
+}
+
+// ---------------------------------------------------------------------------
+// Seguro Médico — Descansos Médicos
+// ---------------------------------------------------------------------------
+
+model DescansoMedicoCarga {
+  id              Int                     @id @default(autoincrement())
+  mes             Int
+  anio            Int
+  nombre_archivo  String                  @db.VarChar(200)
+  total_registros Int                     @default(0)
+  estado          String                  @default("COMPLETADO") @db.VarChar(20)
+  error_mensaje   String?                 @db.Text
+  created_at      DateTime                @default(now())
+  updated_at      DateTime                @updatedAt
+  detalle         DescansoMedicoDetalle[]
+
+  @@index([mes, anio], map: "idx_descanso_carga_mes_anio")
+  @@map("descanso_medico_cargas")
+}
+
+model DescansoMedicoDetalle {
+  id                    Int                  @id @default(autoincrement())
+  carga_id              Int
+  empleado_id           Int?
+  periodo               String               @db.VarChar(20)
+  dni                   String               @db.VarChar(30)
+  apellido_paterno      String               @db.VarChar(50)
+  apellido_materno      String               @db.VarChar(50)
+  nombres               String               @db.VarChar(100)
+  cargo                 String?              @db.VarChar(150)
+  area                  String?              @db.VarChar(100)
+  centro_costo          String?              @db.VarChar(100)
+  descripcion_accidente String?              @db.VarChar(200)
+  tipo_accidente        String?              @db.VarChar(100)
+  fecha_inicio_descanso DateTime?            @db.Date
+  fecha_fin_descanso    DateTime?            @db.Date
+  mes_descanso          String?              @db.VarChar(20)
+  anio_descanso         Int?
+  dias_descanso         Int                  @default(0)
+  dias_acumulados       Int                  @default(0)
+  estado_descanso       String?              @db.VarChar(20)
+  marca_inicio          String?              @db.VarChar(20)
+  estado_entrega        String?              @db.VarChar(30)
+  fecha_entrega         DateTime?            @db.Date
+  centro_salud          String?              @db.VarChar(200)
+  comentario            String?              @db.Text
+  created_at            DateTime             @default(now())
+  updated_at            DateTime             @updatedAt
+  carga                 DescansoMedicoCarga  @relation(fields: [carga_id], references: [id], onDelete: Cascade)
+  empleado              Empleado?            @relation(fields: [empleado_id], references: [id], onDelete: SetNull)
+
+  @@index([carga_id], map: "idx_descanso_detalle_carga")
+  @@index([dni], map: "idx_descanso_detalle_dni")
+  @@index([empleado_id], map: "idx_descanso_detalle_empleado")
+  @@map("descanso_medico_detalle")
+}
+
+// ---------------------------------------------------------------------------
+// Autenticación y control de acceso
+// ---------------------------------------------------------------------------
+
+model Rol {
+  id          Int       @id @default(autoincrement())
+  nombre      String    @unique @db.VarChar(50)
+  descripcion String?   @db.VarChar(200)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  usuarios    Usuario[]
+
+  @@map("roles")
+}
+
+model Usuario {
+  id             Int      @id @default(autoincrement())
+  nombre         String   @db.VarChar(100)
+  email          String   @unique @db.VarChar(150)
+  password_hash  String   @db.VarChar(255)
+  activo         Boolean  @default(true)
+  rol_id         Int
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+  rol            Rol      @relation(fields: [rol_id], references: [id])
+
+  @@index([email], map: "idx_usuarios_email")
+  @@index([rol_id], map: "idx_usuarios_rol")
+  @@map("usuarios")
 }

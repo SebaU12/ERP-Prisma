@@ -185,3 +185,52 @@ body {
   background-color: #ffffff !important;
   color: #222222 !important;
 }
+
+/* Pagos grid — headers en verde (no tiene group headers como la matriz) */
+.pagos-ag-grid.ag-theme-alpine .ag-header,
+.pagos-ag-grid.ag-theme-alpine .ag-header-row {
+  background-color: #f0fdf4 !important;
+}
+
+.pagos-ag-grid.ag-theme-alpine .ag-header-cell {
+  background-color: #f0fdf4 !important;
+  border-right-color: #bbf7d0 !important;
+}
+
+.pagos-ag-grid.ag-theme-alpine .ag-header-cell:hover {
+  background-color: #dcfce7 !important;
+}
+
+.pagos-ag-grid.ag-theme-alpine .ag-header-cell-text {
+  color: #166534 !important;
+  font-weight: 600;
+}
+
+.pagos-ag-grid.ag-theme-alpine .ag-header-cell-label {
+  color: #166534 !important;
+}
+
+.pagos-ag-grid.ag-theme-alpine .ag-floating-filter,
+.pagos-ag-grid.ag-theme-alpine .ag-floating-filter-wrapper,
+.pagos-ag-grid.ag-theme-alpine .ag-floating-filter-body,
+.pagos-ag-grid.ag-theme-alpine .ag-floating-filter-full-body {
+  background-color: #f0fdf4 !important;
+  border-bottom-color: #bbf7d0 !important;
+}
+
+/* Quitar borde del contenedor externo del filtro */
+.pagos-ag-grid.ag-theme-alpine .ag-floating-filter-input,
+.pagos-ag-grid.ag-theme-alpine .ag-labeled.ag-label-align-left {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Input con borde verde más fuerte */
+.pagos-ag-grid.ag-theme-alpine .ag-text-field-input,
+.pagos-ag-grid.ag-theme-alpine .ag-input-field-input {
+  background-color: #f0fdf4 !important;
+  border: 1.5px solid #4ade80 !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}

@@ -1,0 +1,11 @@
+{
+    "schema_version": 2,
+    "commit": "edcfc16302f8da918144d35af80fab39fd276cd3",
+    "indexed_at": "2026-09-01T03:50:54Z",
+    "project": "ERP-Prisma",
+    "nodes": 3904,
+    "edges": 6390,
+    "original_size": 8716288,
+    "compressed_size": 1812581,
+    "compression_level": 3
+}

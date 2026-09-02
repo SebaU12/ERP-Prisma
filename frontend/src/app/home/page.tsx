@@ -6,6 +6,7 @@ import { EmployeeCompositionPanel } from '@/components/dashboard/EmployeeComposi
 import { PeriodStatusPanel } from '@/components/dashboard/PeriodStatusPanel';
 import { QuickActionsPanel } from '@/components/dashboard/QuickActionsPanel';
 import { RecentHiresTable } from '@/components/dashboard/RecentHiresTable';
+import { PrestamosResumenCard } from '@/components/dashboard/PrestamosResumenCard';
 
 export default function HomePage() {
 	return (
@@ -14,6 +15,7 @@ export default function HomePage() {
 				<WelcomeBanner />
 				<DashboardStats />
 				<AlertsBar />
+				<PrestamosResumenCard />
 				<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 					<div className="lg:col-span-2">
 						<EmployeeCompositionPanel />

@@ -2,86 +2,127 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
+## Gestión del proyecto
 
-ERP system for Tecnologías Ecológicas Prisma SAC. Monorepo with two independent apps:
-- `backend/` — Node.js/Express/Prisma API (TypeScript, PostgreSQL)
-- `frontend/` — Next.js 15 App Router (React 19, TypeScript, Tailwind)
+Todo se gestiona con el **Makefile** en la raíz `ERP-Prisma/`. Comandos clave:
 
-Each subdirectory has its own detailed `CLAUDE.md`. Read those for domain-specific guidance.
-
-## Development Commands
-
-### Backend (`cd backend`)
 ```bash
-npm run dev          # Start dev server (tsx watch, port 3001)
-npm run build        # Compile TypeScript to dist/
-npm run lint         # ESLint
-npm run db:generate  # Regenerate Prisma Client after schema changes
-npm run db:push      # Push schema to DB without migration
-npm run db:migrate   # Run migrations (dev)
-npm run db:studio    # Prisma Studio GUI
-npm test             # Jest tests
+make dev              # Levanta DB + instrucciones para backend/frontend
+make dev-db           # Solo PostgreSQL + pgAdmin en Docker
+make dev-backend      # Backend en modo watch (tsx, NixOS-compatible)
+make dev-frontend     # Frontend con Turbopack
+make prod-up          # Stack completo en Docker (DB + backend)
+make prod-build       # Rebuild imágenes y levantar
+make prod-restart     # Reiniciar solo el backend
+make build            # Compilar backend y frontend
+make lint             # ESLint en ambos
+make db-push          # Sincronizar schema Prisma sin migración
+make db-generate      # Regenerar Prisma Client
+make db-migrate       # Migraciones dev
+make db-studio        # Abrir Prisma Studio
+make engines-download # Descargar engines Prisma para NixOS (primera vez)
 ```
 
-### Frontend (`cd frontend`)
-```bash
-npm run dev          # Next.js dev server with Turbopack (port 3000)
-npm run build        # Production build
-npm run lint         # ESLint
-npm run type-check   # TypeScript check without emitting
-```
+> **NixOS**: el Makefile incluye `PRISMA_ENV` que apunta a los engines descargados en `backend/.prisma-engines/` y configura `LD_LIBRARY_PATH` para OpenSSL. Ejecutar `make engines-download` una sola vez.
 
-### Docker (dev — DB only)
-```bash
-docker-compose -f docker-compose.dev.yaml up -d   # Start postgres + pgadmin
-docker-compose -f docker-compose.dev.yaml down     # Stop
-```
-PostgreSQL on port 5432, pgAdmin on port 8080.
+## Arquitectura del repositorio
 
-### Docker (production — full stack)
-```bash
-docker-compose up -d   # Start postgres + pgadmin + backend container
-```
-
-## Architecture
+ERP modular para Tecnologías Ecológicas Prisma SAC. Cada capa del ERP es un **módulo independiente**.
 
 ```
 ERP-Prisma/
-├── backend/         # Express API
-│   ├── src/
-│   │   ├── controllers/   # HTTP layer (request/response)
-│   │   ├── services/      # Business logic
-│   │   │   └── empleado/  # Facade pattern for employee domain
-│   │   ├── routes/        # Express route definitions
-│   │   ├── middleware/    # errorHandler, rateLimiter
-│   │   └── types/         # Shared TypeScript types
-│   └── prisma/
-│       ├── schema.prisma  # Database schema
-│       └── seed/          # Seed scripts
-├── frontend/        # Next.js app
+├── Makefile                  ← gestión central del proyecto
+├── docker-compose.yaml       ← producción (postgres + pgadmin + backend)
+├── docker-compose.dev.yaml   ← desarrollo (solo postgres + pgadmin)
+├── backend/
 │   └── src/
-│       ├── app/           # App Router pages
-│       ├── components/    # UI components (layout/, pagos/, ui/ for shadcn)
-│       ├── hooks/         # TanStack Query hooks
-│       └── lib/           # api.ts (Axios client), utils.ts
-└── docker-compose.yaml
+│       ├── modules/
+│       │   ├── rrhh/         ← Módulo Recursos Humanos (activo)
+│       │   │   ├── controllers/
+│       │   │   ├── routes/
+│       │   │   ├── services/
+│       │   │   │   └── empleado/   ← facade pattern
+│       │   │   ├── types/
+│       │   │   ├── utils/
+│       │   │   └── index.ts  ← monta /rrhh/* routes
+│       │   └── contabilidad/ ← Módulo Contabilidad (en desarrollo)
+│       │       └── index.ts
+│       ├── middleware/        ← errorHandler, rateLimiter (shared)
+│       ├── config/            ← config.ts (shared)
+│       ├── controllers/
+│       │   └── health.controller.ts
+│       ├── routes/
+│       │   └── health.routes.ts
+│       └── server.ts         ← monta /api/rrhh, /api/contabilidad, /api/health
+└── frontend/
+    └── src/
+        ├── modules/
+        │   ├── rrhh/         ← código fuente canónico del módulo RRHH
+        │   │   ├── hooks/    ← useTareo, usePagos, useMatrizEmpleados...
+        │   │   └── components/
+        │   │       ├── matrices/
+        │   │       ├── pagos/
+        │   │       ├── tareos/
+        │   │       └── settings/
+        │   └── contabilidad/ ← esqueleto (en desarrollo)
+        │       ├── api.ts
+        │       ├── hooks/
+        │       └── components/
+        ├── components/       ← shared: layout/, ui/, dashboard/
+        │                        + re-exports de módulos para backward compat
+        ├── hooks/            ← re-exports → @/modules/rrhh/hooks/
+        ├── lib/
+        │   ├── api.ts        ← re-export de lib/api/ (backward compat)
+        │   └── api/
+        │       ├── client.ts      ← instancia Axios
+        │       ├── rrhh.ts        ← tipos y API calls RRHH
+        │       ├── contabilidad.ts ← esqueleto
+        │       └── index.ts
+        ├── app/              ← Next.js App Router (sin cambios)
+        └── providers/
 ```
 
-### Data Flow
-1. Frontend calls `src/lib/api.ts` (Axios) → proxied via Next.js rewrites to `localhost:3001`
-2. Backend routes → controllers → services → Prisma → PostgreSQL
-3. Google Drive integration: backend downloads Excel tareo files, processes them, and stores results in DB
+## API Routes (con prefijo de módulo)
 
-### Key Domains
-- **Empleados** — Employee management with comprehensive relational data (contracts, salaries, AFP, banking)
-- **Tareos** — Monthly timekeeping sourced from Google Drive Excel files; dynamic column detection
-- **Pagos** — Payroll calculation engine; uses `base_previsional` for AFP/SNP/ESSALUD calculations
-- **Boletas** — Pay slips generated from payroll data
+```
+/api/health/*                   ← shared
+/api/rrhh/empleados/*
+/api/rrhh/tareos/*
+/api/rrhh/pagos/*
+/api/rrhh/boletas-pago/*
+/api/contabilidad/*             ← en desarrollo
+```
 
-## Environment Setup
+## Cómo agregar un nuevo módulo
 
-**Backend** (`.env` in `backend/`):
+### Backend (`src/modules/<modulo>/`)
+1. Crear `controllers/`, `routes/`, `services/`, `types/`
+2. Crear `index.ts` que monta el Router del módulo
+3. Registrar en `server.ts`: `app.use('/api/<modulo>', moduloRouter)`
+
+### Frontend (`src/modules/<modulo>/`)
+1. Crear `api.ts` con tipos e instancias Axios (importa desde `@/lib/api/client`)
+2. Crear `hooks/` con React Query hooks
+3. Crear `components/` con los componentes del módulo
+4. Las páginas van en `src/app/<modulo>/page.tsx` (App Router)
+
+## Dominos existentes (RRHH)
+
+- **Empleados** — CRUD completo, facade pattern (`services/empleado/empleado.facade.ts`)
+- **Tareos** — Asistencia mensual desde Google Drive (Excel con detección dinámica de columnas)
+- **Pagos** — Planilla mensual; `base_previsional = total_remun - grati - grati_truncas - bonif_grati - bonif_grati_trunca`
+- **Boletas** — Boletas de pago individuales/masivas
+
+## Convenciones
+
+- Texto de usuario y términos de negocio en **español**; código en **inglés**
+- `ApiResponse<T>` / `ApiErrorResponse` en todos los responses del backend
+- TypeScript strict en ambos proyectos — sin `any`
+- Imports de `@/lib/api` siguen funcionando (backward compatible) pero el código nuevo de RRHH puede importar desde `@/modules/rrhh/`
+
+## Environments
+
+**Backend** (`backend/.env`):
 ```
 DATABASE_URL=postgresql://erp_user:erp_password_2024@localhost:5432/erp_prisma_db
 PORT=3001
@@ -89,17 +130,9 @@ FRONTEND_URL=http://localhost:3000
 NODE_ENV=development
 ```
 
-**Frontend** (`.env.local` in `frontend/`):
+**Frontend** (`frontend/.env.local`):
 ```
 NEXT_PUBLIC_BACKEND_URL=http://localhost:3001
 ```
 
-**Google Drive**: Place service account key at `backend/credentials.json` (already gitignored).
-
-## Cross-Cutting Conventions
-
-- Business terms and user-facing text in **Spanish**; code (variables, functions) in **English**
-- `ApiResponse<T>` / `ApiErrorResponse` types used consistently across backend responses
-- Path alias `@/` maps to `src/` in both backend and frontend
-- TypeScript strict mode in both apps — avoid `any`
-- Zod used for runtime validation in both apps (shared version: `^4.1.11`)
+**Google Drive**: `backend/credentials.json` (gitignored — service account key).

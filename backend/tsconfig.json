@@ -29,13 +29,12 @@
     "baseUrl": "./src",
     "paths": {
       "@/*": ["./*"],
-      "@/config/*": ["config/*"],
-      "@/controllers/*": ["controllers/*"],
       "@/middleware/*": ["middleware/*"],
       "@/routes/*": ["routes/*"],
-      "@/services/*": ["services/*"],
-      "@/types/*": ["types/*"],
-      "@/utils/*": ["utils/*"]
+      "@/config/*": ["config/*"],
+      "@/modules/rrhh/*": ["modules/rrhh/*"],
+      "@/modules/contabilidad/*": ["modules/contabilidad/*"],
+      "@/shared/*": ["shared/*"]
     },
     "typeRoots": ["node_modules/@types"],
     "types": ["node", "jest"]
