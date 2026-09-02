@@ -8,8 +8,6 @@ services:
       POSTGRES_USER: erp_user
       POSTGRES_PASSWORD: erp_password_2024
       POSTGRES_HOST_AUTH_METHOD: trust
-    ports:
-      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./scripts/init-db:/docker-entrypoint-initdb.d
@@ -31,7 +29,7 @@ services:
       PGADMIN_CONFIG_SERVER_MODE: 'False'
       PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
     ports:
-      - '8080:80'
+      - '8180:80'
     volumes:
       - pgadmin_data:/var/lib/pgadmin
     depends_on:
@@ -46,13 +44,13 @@ services:
     container_name: erp_backend
     restart: unless-stopped
     ports:
-      - '3001:3001'
+      - '3101:3001'
     environment:
       NODE_ENV: production
       PORT: 3001
       DATABASE_URL: postgresql://erp_user:erp_password_2024@postgres:5432/erp_prisma_db
-      FRONTEND_URL: http://localhost:3000
-      CORS_ORIGIN: http://localhost:3000
+      FRONTEND_URL: http://18.116.109.89:3100
+      CORS_ORIGIN: http://18.116.109.89:3100
     volumes:
       - ./backend/credentials.json:/app/credentials.json:ro
       - ./bancos:/bancos:ro
@@ -74,14 +72,14 @@ services:
       dockerfile: Dockerfile
       args:
         BACKEND_URL: http://backend:3001
-        NEXT_PUBLIC_BACKEND_URL: http://localhost:3001
+        NEXT_PUBLIC_BACKEND_URL: http://18.116.109.89:3101
     container_name: erp_frontend
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      - '3100:3000'
     environment:
       BACKEND_URL: http://backend:3001
-      NEXT_PUBLIC_BACKEND_URL: http://localhost:3001
+      NEXT_PUBLIC_BACKEND_URL: http://18.116.109.89:3101
     depends_on:
       backend:
         condition: service_healthy
