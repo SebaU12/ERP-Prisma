@@ -706,12 +706,18 @@ export class PagosService {
         } else {
           const tasaFp = Number(tasa.fp);
           const tasaSeguro = Number(tasa.seguro);
-          const tasaComisRa = Number(tasa.comision_ra);
-          const tasaComisMixta = Number(tasa.comision_mixta);
-          fp = this.round2(basePrevisional * Number(tasa.fp));
-          seguro = this.round2(basePrevisional * Number(tasa.seguro));
-          comisRemun = this.round2(basePrevisional * Number(tasa.comision_ra));
-          comisMixta = this.round2(basePrevisional * Number(tasa.comision_mixta));
+          const fondoTipo = empleado.fondos_pension?.fondo_tipo?.toUpperCase() ?? '';
+          let tasaComisRa = 0;
+          let tasaComisMixta = 0;
+          if (fondoTipo === 'FLUJO') {
+            tasaComisRa = Number(tasa.comision_ra);
+          } else if (fondoTipo === 'MIXTA') {
+            tasaComisMixta = Number(tasa.comision_mixta);
+          }
+          fp = this.round2(basePrevisional * tasaFp);
+          seguro = this.round2(basePrevisional * tasaSeguro);
+          comisRemun = this.round2(basePrevisional * tasaComisRa);
+          comisMixta = this.round2(basePrevisional * tasaComisMixta);
           afpTotal = this.round2(basePrevisional * (tasaFp + tasaSeguro + tasaComisRa + tasaComisMixta));
           afp = afpTotal;
         }

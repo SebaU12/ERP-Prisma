@@ -3,6 +3,7 @@ import { login } from '../services/auth.service';
 
 const COOKIE_NAME = 'erp_token';
 const COOKIE_MAX_AGE = 24 * 60 * 60 * 1000; // 24 horas
+const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true';
 
 export async function loginHandler(req: Request, res: Response): Promise<void> {
   try {
@@ -17,7 +18,7 @@ export async function loginHandler(req: Request, res: Response): Promise<void> {
 
     res.cookie(COOKIE_NAME, token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: COOKIE_SECURE,
       sameSite: 'lax',
       maxAge: COOKIE_MAX_AGE,
     });
@@ -32,7 +33,11 @@ export async function loginHandler(req: Request, res: Response): Promise<void> {
 }
 
 export function logoutHandler(req: Request, res: Response): void {
-  res.clearCookie(COOKIE_NAME);
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    secure: COOKIE_SECURE,
+    sameSite: 'lax',
+  });
   res.json({ success: true, message: 'Sesión cerrada', timestamp: new Date().toISOString() });
 }
 

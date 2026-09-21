@@ -51,6 +51,7 @@ services:
       DATABASE_URL: postgresql://erp_user:erp_password_2024@postgres:5432/erp_prisma_db
       FRONTEND_URL: http://18.116.109.89:3100
       CORS_ORIGIN: http://18.116.109.89:3100
+      COOKIE_SECURE: 'false'
     volumes:
       - ./backend/credentials.json:/app/credentials.json:ro
       - ./bancos:/bancos:ro

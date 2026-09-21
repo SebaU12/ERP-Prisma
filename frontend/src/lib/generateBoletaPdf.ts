@@ -171,8 +171,8 @@ function renderTrabajador(doc: jsPDF, boleta: BoletaPago, y0: number): number {
   const rightEntries = [
     { label: 'FECHA DE INGRESO',   value: safe(t.fecha_ingreso)                   },
     { label: 'FECHA DE CESE',      value: safe(t.fecha_cese)                      },
-    { label: 'DIAS TRABAJADOS',    value: String(t.dias_trabajados ?? '-')         },
-    { label: 'TOTAL HORAS TRAB.', value: String(t.total_horas_trabajadas ?? '-')  },
+    { label: 'DIAS TRABAJADOS',    value: String(Math.min(t.dias_trabajados ?? 0, 30))          },
+    { label: 'TOTAL HORAS TRAB.', value: String(Math.min(t.total_horas_trabajadas ?? 0, 240))  },
   ].map(({ label, value }) => {
     const lines = doc.splitTextToSize(value, rightMaxW) as string[];
     return { label, lines, rowH: 5 + (lines.length - 1) * LINE_H };
