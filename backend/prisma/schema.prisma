@@ -47,6 +47,7 @@ model Empleado {
   utilidades          UtilidadesEmpleado[]
   reintegros          ReintegroDetalle[]
   descansos_medicos   DescansoMedicoDetalle[]
+  descuentos_judiciales DescuentoJudicial[]
 
   @@index([apellido_paterno, apellido_materno], map: "idx_empleados_apellidos")
   @@index([apellido_paterno, apellido_materno, nombres], map: "idx_empleados_nombre_completo")
@@ -681,4 +682,27 @@ model Usuario {
   @@index([email], map: "idx_usuarios_email")
   @@index([rol_id], map: "idx_usuarios_rol")
   @@map("usuarios")
+}
+
+model DescuentoJudicial {
+  id            Int       @id @default(autoincrement())
+  empleado_id   Int?
+  dni           String    @db.VarChar(30)
+  mes           Int
+  anio          Int
+  demandante    String    @db.VarChar(200)
+  motivo        String    @db.VarChar(200)
+  tipo          String    @db.VarChar(15)
+  monto         Decimal?  @db.Decimal(10, 2)
+  porcentaje    Decimal?  @db.Decimal(5, 2)
+  estado        String    @default("ACTIVO") @db.VarChar(20)
+  observaciones String?   @db.Text
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+  empleado      Empleado? @relation(fields: [empleado_id], references: [id], onDelete: SetNull)
+
+  @@index([empleado_id], map: "idx_dscto_judicial_empleado")
+  @@index([mes, anio], map: "idx_dscto_judicial_mes_anio")
+  @@index([dni, mes, anio], map: "idx_dscto_judicial_dni_periodo")
+  @@map("descuentos_judiciales")
 }

@@ -1130,3 +1130,96 @@ export const utilidadesApi = {
     return res.data.data
   },
 }
+
+// ─── Descuentos Judiciales ────────────────────────────────────────────────────
+
+export type TipoDescuento = 'FIJO' | 'PORCENTAJE'
+
+export interface DescuentoJudicialRow {
+  id: number
+  empleado_id: number | null
+  dni: string
+  nombres_apellidos: string
+  cargo: string
+  area: string
+  mes: number
+  anio: number
+  demandante: string
+  motivo: string
+  tipo: TipoDescuento
+  monto: number | null
+  porcentaje: number | null
+  monto_calculado: number | null
+  estado: string
+  observaciones: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ListarDescuentosJudicialesResponse {
+  descuentos: DescuentoJudicialRow[]
+  total: number
+  mes: number
+  anio: number
+}
+
+export interface EmpleadoInfoParaDescuento {
+  id: number
+  dni: string
+  nombres_apellidos: string
+  cargo: string
+  area: string
+  ingreso_bruto_referencia: number | null
+  monto_sugerido_25: number | null
+}
+
+export interface CrearDescuentoJudicialInput {
+  dni: string
+  mes: number
+  anio: number
+  demandante: string
+  motivo: string
+  tipo: TipoDescuento
+  monto?: number
+  porcentaje?: number
+  observaciones?: string
+}
+
+export interface ActualizarDescuentoJudicialInput {
+  demandante?: string
+  motivo?: string
+  tipo?: TipoDescuento
+  monto?: number
+  porcentaje?: number
+  estado?: string
+  observaciones?: string
+}
+
+export const descuentosJudicialesApi = {
+  listar: async (mes: number, anio: number): Promise<ListarDescuentosJudicialesResponse> => {
+    const res = await apiClient.get<ApiWrap<ListarDescuentosJudicialesResponse>>(
+      `/api/rrhh/descuentos-judiciales?mes=${mes}&anio=${anio}`
+    )
+    return res.data.data
+  },
+
+  buscarEmpleado: async (dni: string, mes: number, anio: number): Promise<EmpleadoInfoParaDescuento> => {
+    const res = await apiClient.get<ApiWrap<EmpleadoInfoParaDescuento>>(
+      `/api/rrhh/descuentos-judiciales/empleado/${dni}?mes=${mes}&anio=${anio}`
+    )
+    return res.data.data
+  },
+
+  crear: async (input: CrearDescuentoJudicialInput): Promise<{ id: number }> => {
+    const res = await apiClient.post<ApiWrap<{ id: number }>>('/api/rrhh/descuentos-judiciales', input)
+    return res.data.data
+  },
+
+  actualizar: async (id: number, input: ActualizarDescuentoJudicialInput): Promise<void> => {
+    await apiClient.patch(`/api/rrhh/descuentos-judiciales/${id}`, input)
+  },
+
+  eliminar: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/rrhh/descuentos-judiciales/${id}`)
+  },
+}

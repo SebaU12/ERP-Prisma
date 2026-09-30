@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Users, Menu, X, Settings, CalendarClock, Receipt, LayoutGrid, HandCoins, Banknote, Undo2 } from 'lucide-react'
+import { Home, Users, Menu, X, Settings, CalendarClock, Receipt, LayoutGrid, HandCoins, Banknote, Undo2, Scale } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 const menuItems = [
@@ -42,6 +42,11 @@ const menuItems = [
     icon: Undo2,
     label: 'Reintegros',
     href: '/reintegros',
+  },
+  {
+    icon: Scale,
+    label: 'Dsctos. Judiciales',
+    href: '/descuentos-judiciales',
   },
 ]
 

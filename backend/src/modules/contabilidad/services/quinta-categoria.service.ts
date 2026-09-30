@@ -97,18 +97,20 @@ export class QuintaCategoriaService {
     const parts = fecha_inicio_laboral.split('-');
     const fechaInicio = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
 
-    const parametros = await this.fetchParametros(anio);
+    const [{ valor_uit, tramos_quinta }, { remuneraciones_previas, retenciones_previas }] = await Promise.all([
+      this.fetchParametros(anio),
+      this.fetchHistorico(dni_empleado, anio, mes_calculo, sueldo_base_mensual, fechaInicio),
+    ]);
 
-    const { valor_uit, tramos_quinta } = parametros;
-
-    // Fórmula simple: 12 sueldos base + 2 gratificaciones con 9%.
     const meses_semestre1 = contarMesesCompletos(fechaInicio, anio, 1, 6);
     const meses_semestre2 = contarMesesCompletos(fechaInicio, anio, 7, 12);
     const grati_julio     = round2((sueldo_base_mensual / 6) * meses_semestre1);
     const grati_diciembre = round2((sueldo_base_mensual / 6) * meses_semestre2);
     const grati_total     = round2(grati_julio * 1.09 + grati_diciembre * 1.09);
 
-    const ingreso_anual_proyectado = round2(sueldo_base_mensual * 12 + grati_total);
+    // Ingresos reales acumulados + proyección de meses restantes (incluye el mes actual)
+    const meses_restantes = 13 - mes_calculo;
+    const ingreso_anual_proyectado = round2(remuneraciones_previas + sueldo_base_mensual * meses_restantes + grati_total);
     const renta_neta = round2(ingreso_anual_proyectado - 7 * valor_uit);
 
     if (renta_neta <= 0) {
@@ -120,14 +122,18 @@ export class QuintaCategoriaService {
         ingreso_anual_proyectado,
         renta_neta_imponible: 0,
         impuesto_anual_proyectado: 0,
-        retenciones_previas: round2(Math.max(0, (mes_calculo - 1) * 0)),
+        retenciones_previas,
         retencion_mes_actual: 0,
       };
     }
 
     const impuesto_anual_proyectado = calcularImpuestoAnual(renta_neta, tramos_quinta, valor_uit);
-    const retencion_mes_actual = round2(impuesto_anual_proyectado / 12);
-    const retenciones_previas = round2(retencion_mes_actual * (mes_calculo - 1));
+
+    const retencion_mes_actual = calcularRetencionMes(
+      mes_calculo,
+      impuesto_anual_proyectado,
+      retenciones_previas
+    );
 
     return {
       dni: dni_empleado,
@@ -244,14 +250,23 @@ export class QuintaCategoriaService {
     mes_calculo: number,
     sueldo_base_mensual: number,
     fecha_inicio: Date
-  ): Promise<{ remuneraciones_previas: number; retenciones_previas: number }> {
+  ): Promise<{ remuneraciones_previas: number; retenciones_previas: number; grati_sem1_embebida: boolean }> {
     if (mes_calculo <= 1) {
-      return { remuneraciones_previas: 0, retenciones_previas: 0 };
+      return { remuneraciones_previas: 0, retenciones_previas: 0, grati_sem1_embebida: false };
     }
 
     const registros = await prisma.remuneracionMensual.findMany({
       where: { dni, anio, mes: { lt: mes_calculo } },
-      select: { mes: true, total_remun: true, remun_basico: true, quinta_categoria: true },
+      select: {
+        mes: true,
+        total_remun: true,
+        remun_basico: true,
+        quinta_categoria: true,
+        grati: true,
+        grati_truncas: true,
+        bonific_extraord_remun: true,
+        bonific_extraord_trunca: true,
+      },
     });
 
     const registrosPorMes = new Map(registros.map(r => [r.mes, r]));
@@ -260,7 +275,6 @@ export class QuintaCategoriaService {
     let retenciones_previas = 0;
 
     for (let m = 1; m < mes_calculo; m++) {
-      // No contar meses anteriores al ingreso del empleado
       const ultimoDiaMes = new Date(anio, m, 0);
       if (fecha_inicio > ultimoDiaMes) continue;
 
@@ -269,18 +283,28 @@ export class QuintaCategoriaService {
       const totalRemunHistorico = Number(registro?.total_remun ?? 0);
 
       if (registro && totalRemunHistorico > 0) {
-        // Para meses anteriores siempre usar el ingreso bruto real del histórico.
-        remuneraciones_previas += totalRemunHistorico;
+        // Excluir gratificaciones del histórico — se proyectan por separado para evitar doble conteo.
+        const gratiHistorico =
+          Number(registro.grati ?? 0) +
+          Number(registro.grati_truncas ?? 0) +
+          Number(registro.bonific_extraord_remun ?? 0) +
+          Number(registro.bonific_extraord_trunca ?? 0);
+        remuneraciones_previas += totalRemunHistorico - gratiHistorico;
       } else {
-        // Sin histórico confiable → asumir sueldo_base_mensual como fallback.
         remuneraciones_previas += sueldo_base_mensual;
       }
 
-      // Las retenciones previas siempre vienen del registro real (o 0 si no existe)
       retenciones_previas += Number(registro?.quinta_categoria ?? 0);
     }
 
-    return { remuneraciones_previas, retenciones_previas };
+    const julioRecord = registrosPorMes.get(7);
+    const grati_sem1_embebida =
+      mes_calculo > 7 &&
+      julioRecord !== undefined &&
+      Number(julioRecord.grati ?? 0) === 0 &&
+      Number(julioRecord.total_remun ?? 0) > sueldo_base_mensual;
+
+    return { remuneraciones_previas, retenciones_previas, grati_sem1_embebida };
   }
 
   private static async fetchParametros(
