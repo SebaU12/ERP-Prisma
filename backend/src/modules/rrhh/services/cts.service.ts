@@ -321,7 +321,9 @@ export class CTSService {
 
     // 1. Leer Excel
     const wb = xlsx.read(buffer);
-    const ws = wb.Sheets[wb.SheetNames[0]];
+    const sheetName = wb.SheetNames[0];
+    if (!sheetName) throw new Error('El archivo Excel no contiene hojas');
+    const ws = wb.Sheets[sheetName];
     if (!ws) throw new Error('El archivo Excel no contiene hojas');
 
     const rows: unknown[][] = xlsx.utils.sheet_to_json(ws, { header: 1, defval: null }) as unknown[][];

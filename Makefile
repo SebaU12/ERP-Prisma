@@ -249,8 +249,8 @@ db-backup-gz:
 
 db-backup-list:
 	@mkdir -p "$(BACKUPS_DIR)"
-	@printf "$(CYAN)Backups disponibles:$(RESET)\n"
-	@ls -1 "$(BACKUPS_DIR)"
+	@printf "$(CYAN)Backups disponibles en $(BACKUPS_DIR):$(RESET)\n"
+	@ls -lhtr "$(BACKUPS_DIR)" 2>/dev/null | tail -n +2 || echo "  (ninguno)"
 
 db-restore:
 	@test -n "$(RESTORE_FILE)" || (echo "Uso: make db-restore RESTORE_FILE=$(BACKUPS_DIR)/archivo.sql" && exit 1)
