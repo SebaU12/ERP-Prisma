@@ -8,11 +8,8 @@ done
 
 echo "PostgreSQL esta listo!"
 
-echo "Ejecutando migraciones de Prisma..."
-npx prisma migrate deploy
-
-echo "Generando cliente de Prisma..."
-npx prisma generate
+echo "Sincronizando schema con la base de datos..."
+npx prisma db push --accept-data-loss
 
 echo "Iniciando aplicacion..."
 exec "$@"
