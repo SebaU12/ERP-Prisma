@@ -204,7 +204,7 @@ export class CTSService {
           (acc, r) => acc + (r.feriados ? Number(r.feriados) : 0),
           0
         );
-        promedioFeriados = round2(totalFeriados / remuneracionesSemestre.length);
+        promedioFeriados = round2(totalFeriados / 6);
       }
 
       // d. Remuneración computable mensual
