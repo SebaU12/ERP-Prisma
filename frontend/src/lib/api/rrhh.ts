@@ -1,4 +1,5 @@
 import apiClient from './client'
+import type { CTSPeriodo, CTSEmpleado, CTSCalcularRequest } from '@/modules/rrhh/types/cts.types'
 
 // ─── Empleados ────────────────────────────────────────────────────────────────
 
@@ -1193,6 +1194,53 @@ export interface ActualizarDescuentoJudicialInput {
   porcentaje?: number
   estado?: string
   observaciones?: string
+}
+
+// ─── CTS ──────────────────────────────────────────────────────────────────────
+
+export type { CTSPeriodo, CTSEmpleado, CTSCalcularRequest }
+
+export const ctsApi = {
+  getPeriodos: async (): Promise<CTSPeriodo[]> => {
+    const res = await apiClient.get<ApiWrap<CTSPeriodo[]>>('/api/rrhh/cts/periodos')
+    return res.data.data
+  },
+
+  getEmpleados: async (periodoId: number): Promise<CTSEmpleado[]> => {
+    const res = await apiClient.get<ApiWrap<{ detalle: CTSEmpleado[] }>>(
+      `/api/rrhh/cts/periodos/${periodoId}/empleados`
+    )
+    return res.data.data.detalle
+  },
+
+  calcular: async (data: CTSCalcularRequest): Promise<{ periodo: CTSPeriodo; totalEmpleados: number; totalCTS: number }> => {
+    const res = await apiClient.post<ApiWrap<{ periodo: CTSPeriodo; totalEmpleados: number; totalCTS: number }>>(
+      '/api/rrhh/cts/periodos/calcular',
+      data
+    )
+    return res.data.data
+  },
+
+  importar: async (formData: FormData): Promise<{ periodo: CTSPeriodo; totalEmpleados: number }> => {
+    const res = await apiClient.post<ApiWrap<{ periodo: CTSPeriodo; totalEmpleados: number }>>(
+      '/api/rrhh/cts/periodos/importar',
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    )
+    return res.data.data
+  },
+
+  exportarExcel: async (periodoId: number): Promise<Blob> => {
+    const res = await apiClient.get(
+      `/api/rrhh/cts/periodos/${periodoId}/exportar-excel`,
+      { responseType: 'blob' }
+    )
+    return res.data as Blob
+  },
+
+  deletePeriodo: async (periodoId: number): Promise<void> => {
+    await apiClient.delete(`/api/rrhh/cts/periodos/${periodoId}`)
+  },
 }
 
 export const descuentosJudicialesApi = {

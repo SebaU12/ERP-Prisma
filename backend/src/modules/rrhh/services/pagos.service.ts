@@ -303,7 +303,7 @@ export class PagosService {
         .map((registro) => registro.dni)
     );
 
-    const [configVigente, salarios, movimientos, tareoEmpleados, tareoEmpleadosDia, descansosMedicos, prestamosActivos, reintegros, cuotasDelMes] = await Promise.all([
+    const [configVigente, salarios, movimientos, tareoEmpleados, tareoEmpleadosDia, descansosMedicos, prestamosActivos, reintegros, cuotasDelMes, descuentosJudiciales] = await Promise.all([
       this.obtenerConfigVigente(fechaPago),
       this.obtenerSalariosVigentes(empleadoIds, fechaPago),
       prisma.movimientoPlanilla.findMany({
@@ -376,8 +376,18 @@ export class PagosService {
       prisma.prestamoCuota.findMany({
         where: { anio, mes, prestamo: { dni: { in: dnis }, estado: 'ACTIVO' } },
         select: { prestamo_id: true, monto: true },
+      }),
+      prisma.descuentoJudicial.findMany({
+        where: { dni: { in: dnis }, mes, anio, estado: 'ACTIVO' },
+        select: { dni: true, tipo: true, monto: true, porcentaje: true },
       })
     ]);
+
+    const dsctoJudicialPorDni = new Map<string, Array<{ tipo: string; monto: { toNumber(): number } | null; porcentaje: { toNumber(): number } | null }>>();
+    for (const dj of descuentosJudiciales) {
+      if (!dsctoJudicialPorDni.has(dj.dni)) dsctoJudicialPorDni.set(dj.dni, []);
+      dsctoJudicialPorDni.get(dj.dni)!.push(dj);
+    }
 
     // Usar cuota de BD (manual o auto) si existe para este mes, si no calcular
     const cuotasDelMesMap = new Map<number, number>();
@@ -667,9 +677,24 @@ export class PagosService {
       );
 
       const quintaCategoria = quintaPorDni.get(empleado.dni) ?? 0;
-      const dsctoJudicial = movimiento?.dscto_judicial
-        ? Number(movimiento.dscto_judicial)
-        : (empleado.informacion_bancaria?.descuento_judicial ? Number(empleado.informacion_bancaria.descuento_judicial) : 0);
+      let dsctoJudicial: number;
+      if (movimiento?.dscto_judicial) {
+        dsctoJudicial = Number(movimiento.dscto_judicial);
+      } else {
+        const registrosJudiciales = dsctoJudicialPorDni.get(empleado.dni) ?? [];
+        if (registrosJudiciales.length > 0) {
+          dsctoJudicial = this.round2(
+            registrosJudiciales.reduce((sum, r) => {
+              if (r.tipo === 'FIJO') return sum + (r.monto ? Number(r.monto) : 0);
+              return sum + this.round2(totalRemun * (r.porcentaje ? Number(r.porcentaje) : 0) / 100);
+            }, 0)
+          );
+        } else {
+          dsctoJudicial = empleado.informacion_bancaria?.descuento_judicial
+            ? Number(empleado.informacion_bancaria.descuento_judicial)
+            : 0;
+        }
+      }
       const desctoInasist = movimiento?.descto_inasist
         ? Number(movimiento.descto_inasist)
         : (salario?.descuento_faltas ? Number(salario.descuento_faltas) : 0);
@@ -679,6 +704,11 @@ export class PagosService {
         : (salario?.descuento_tardanzas ? Number(salario.descuento_tardanzas) : 0);
       const reintegrosResumen = reintegrosPorDni.get(empleado.dni) ?? { descuento: 0, bonificacion: 0 };
       const reintegroMonto = this.round2(this.tasaVuelta(tipoUnidad) * reintegrosResumen.descuento);
+
+      // AFP/SNP/ESSALUD se calculan sobre la remuneración computable (base_previsional).
+      // Préstamos, descuentos judiciales y reintegros son deducciones del pago neto,
+      // no reducciones de la remuneración asegurable.
+      const baseAfpEfectiva = Math.max(0, basePrevisional);
 
       let afp = 0;
       let fp = 0;
@@ -691,7 +721,7 @@ export class PagosService {
       const afpNombre = empleado.fondos_pension?.afp_nombre?.toUpperCase();
 
       if (tipoPension.includes('SNP') || tipoPension.includes('ONP')) {
-        afpTotal = this.round2(basePrevisional * tasasLegales.snp_onp);
+        afpTotal = this.round2(baseAfpEfectiva * tasasLegales.snp_onp);
         afp = afpTotal;
       } else if (afpNombre) {
         const tasa = afpTasaPorNombre.get(afpNombre);
@@ -714,11 +744,11 @@ export class PagosService {
           } else if (fondoTipo === 'MIXTA') {
             tasaComisMixta = Number(tasa.comision_mixta);
           }
-          fp = this.round2(basePrevisional * tasaFp);
-          seguro = this.round2(basePrevisional * tasaSeguro);
-          comisRemun = this.round2(basePrevisional * tasaComisRa);
-          comisMixta = this.round2(basePrevisional * tasaComisMixta);
-          afpTotal = this.round2(basePrevisional * (tasaFp + tasaSeguro + tasaComisRa + tasaComisMixta));
+          fp = this.round2(baseAfpEfectiva * tasaFp);
+          seguro = this.round2(baseAfpEfectiva * tasaSeguro);
+          comisRemun = this.round2(baseAfpEfectiva * tasaComisRa);
+          comisMixta = this.round2(baseAfpEfectiva * tasaComisMixta);
+          afpTotal = this.round2(baseAfpEfectiva * (tasaFp + tasaSeguro + tasaComisRa + tasaComisMixta));
           afp = afpTotal;
         }
       } else if (empleado.fondos_pension) {

@@ -48,6 +48,7 @@ model Empleado {
   reintegros          ReintegroDetalle[]
   descansos_medicos   DescansoMedicoDetalle[]
   descuentos_judiciales DescuentoJudicial[]
+  cts                 CTSEmpleado[]
 
   @@index([apellido_paterno, apellido_materno], map: "idx_empleados_apellidos")
   @@index([apellido_paterno, apellido_materno, nombres], map: "idx_empleados_nombre_completo")
@@ -705,4 +706,61 @@ model DescuentoJudicial {
   @@index([mes, anio], map: "idx_dscto_judicial_mes_anio")
   @@index([dni, mes, anio], map: "idx_dscto_judicial_dni_periodo")
   @@map("descuentos_judiciales")
+}
+
+// ---------------------------------------------------------------------------
+// CTS (Compensación por Tiempo de Servicios - Decreto Legislativo 650)
+// Se deposita semestralmente: mayo (período nov-abr) y noviembre (período may-oct).
+// ---------------------------------------------------------------------------
+
+model CTSPeriodo {
+  id             Int           @id @default(autoincrement())
+  semestre       String        @db.VarChar(10)
+  anio           Int
+  fecha_inicio   DateTime      @db.Date
+  fecha_fin      DateTime      @db.Date
+  fecha_deposito DateTime?     @db.Date
+  estado         String        @default("PENDIENTE") @db.VarChar(20)
+  origen_datos   String        @default("CALCULADO") @db.VarChar(20)
+  observaciones  String?       @db.Text
+  created_at     DateTime      @default(now())
+  updated_at     DateTime      @updatedAt
+  detalle        CTSEmpleado[]
+
+  @@unique([semestre, anio])
+  @@index([anio], map: "idx_cts_periodo_anio")
+  @@map("cts_periodos")
+}
+
+model CTSEmpleado {
+  id                  Int        @id @default(autoincrement())
+  periodo_id          Int
+  empleado_id         Int?
+  dni                 String     @db.VarChar(30)
+  nombres             String     @db.VarChar(200)
+  cargo               String?    @db.VarChar(100)
+  centro_costo        String?    @db.VarChar(100)
+  fecha_ingreso       DateTime?  @db.Date
+  banco_cts           String?    @db.VarChar(100)
+  cuenta_cts          String?    @db.VarChar(100)
+  meses_computados    Decimal    @db.Decimal(5, 2)
+  sueldo_basico       Decimal    @db.Decimal(10, 2)
+  asig_familiar       Decimal    @default(0) @db.Decimal(10, 2)
+  sexto_grati         Decimal    @default(0) @db.Decimal(10, 2)
+  promedio_feriados   Decimal    @default(0) @db.Decimal(10, 2)
+  rc_mensual          Decimal    @db.Decimal(10, 2)
+  monto_cts           Decimal    @db.Decimal(10, 2)
+  tasa_interes        Decimal?   @db.Decimal(12, 10)
+  monto_con_intereses Decimal?   @db.Decimal(10, 2)
+  monto_depositado    Decimal?   @db.Decimal(10, 2)
+  created_at          DateTime   @default(now())
+  updated_at          DateTime   @updatedAt
+  periodo             CTSPeriodo @relation(fields: [periodo_id], references: [id], onDelete: Cascade)
+  empleado            Empleado?  @relation(fields: [empleado_id], references: [id], onDelete: SetNull)
+
+  @@unique([periodo_id, dni])
+  @@index([periodo_id], map: "idx_cts_empleado_periodo")
+  @@index([dni], map: "idx_cts_empleado_dni")
+  @@index([empleado_id], map: "idx_cts_empleado_empleado")
+  @@map("cts_empleados")
 }

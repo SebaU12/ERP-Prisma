@@ -224,7 +224,7 @@ export const formatearEmpleadoParaMatriz = (
     scui_spp: fondoPension?.numero_cuspp || null,
     comision: fondoPension?.comision_porcentaje
       ? fondoPension.comision_porcentaje.toString()
-      : null,
+      : (fondoPension?.fondo_tipo ?? null),
     fi_spp: fondoPension?.fondo_inversion_spp || null,
 
     banco_cuenta_haberes: infoBancaria?.banco || null,

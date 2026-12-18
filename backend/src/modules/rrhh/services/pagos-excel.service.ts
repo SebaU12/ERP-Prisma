@@ -89,7 +89,7 @@ export class PagosExcelService {
     const worksheet = workbook.addWorksheet('Hoja1');
 
     // ── Título ────────────────────────────────────────────────────────────────
-    worksheet.mergeCells('A1:AN1');
+    worksheet.mergeCells('A1:BA1');
     const titulo = worksheet.getCell('A1');
     titulo.value     = `PLANILLA DE REMUNERACIONES - ${mesNombre.toUpperCase()} ${anio}`;
     titulo.font      = { size: 14, bold: true };
@@ -108,7 +108,7 @@ export class PagosExcelService {
     // ── Cabeceras tabla detalle (filas 22-24, columnas A-AI) ──────────────────
     this.escribirCabecerasDetalle(worksheet);
 
-    // ── Cabeceras tabla resumen (fila 24, columnas AL-AW) ─────────────────────
+    // ── Cabeceras tabla resumen (fila 24, columnas AO-BA) ─────────────────────
     this.escribirCabecerasResumen(worksheet);
 
     // ── Filas de datos (desde fila 26) ────────────────────────────────────────
@@ -120,8 +120,11 @@ export class PagosExcelService {
       // Si tiene nombre AFP → es AFP (código 1-4); si no → SNP (código 0)
       const afpNombre = fondos?.afp_nombre?.toUpperCase() ?? '';
       const afpCodigo = afpNombre ? (AFP_CODIGOS[afpNombre] ?? 0) : 0;
+      // Mantener la estructura histórica: C muestra el sistema o AFP legible y
+      // D conserva el código usado por las fórmulas de la plantilla.
+      const sistemaPension = afpNombre || registro.tipo_pension || '';
 
-      this.escribirFilaDetalle(worksheet, fila, i + 1, registro, afpCodigo);
+      this.escribirFilaDetalle(worksheet, fila, i + 1, registro, afpCodigo, sistemaPension);
       this.escribirFilaResumen(worksheet, fila, registro, fondos, laboral);
     });
 
@@ -339,6 +342,7 @@ export class PagosExcelService {
       { col: 'AX', label: 'Comision',     width: 12 },
       { col: 'AY', label: 'F.I SPP',      width: 13 },
       { col: 'AZ', label: 'AREA',         width: 24 },
+      { col: 'BA', label: 'REINT. BONIF.', width: 14 },
     ];
 
     const FILA_CAB_RESUMEN = FILA_CAB_1 + 2; // fila 24
@@ -373,7 +377,8 @@ export class PagosExcelService {
        total_aportes: unknown; sueldo_base: unknown; sueldo_real: unknown;
        descuento_dias: unknown; bono_vueltas: unknown; tipo_unidad_tareo: string | null;
     },
-    afpCodigo: number
+    afpCodigo: number,
+    sistemaPension: string
   ): void {
     const row    = worksheet.getRow(fila);
     const esSNP  = afpCodigo === 0;
@@ -384,7 +389,7 @@ export class PagosExcelService {
     // --- Identificación ---
     row.getCell('A').value = item;
     row.getCell('B').value = registro.apellidos_nombres;
-    row.getCell('C').value = registro.tipo_pension || '';
+    row.getCell('C').value = sistemaPension;
     row.getCell('D').value = afpCodigo;
     if (registro.fecha_pago) {
       const fp = new Date(registro.fecha_pago);
@@ -408,9 +413,9 @@ export class PagosExcelService {
     // O: BONIFIC. EXTRAORD. TRUNCA = GRAT TRUNCAS * 0.09
     row.getCell('O').value = { formula: `=ROUND(L${fila}*0.09,2)`, result: n(registro.bonific_extraord_trunca) };
 
-    // P: BONIFIC. EXTRAORD. = GRATIF * 0.09
+    // P: BONIFIC. EXTRAORD. = GRATIF * 0.09 + reintegros de bonificación (BA)
     row.getCell('P').value = {
-      formula: `=ROUND(K${fila}*0.09,2)+AO${fila}`,
+      formula: `=ROUND(K${fila}*0.09,2)+BA${fila}`,
       result: n(registro.bonific_extraord_remun) + n(registro.reintegros_bonificacion)
     };
 
@@ -418,44 +423,26 @@ export class PagosExcelService {
     row.getCell('Q').value = { formula: `=SUM(G${fila}:P${fila})`, result: n(registro.total_remun) };
 
     // --- Descuentos previsionales ---
-    // R: F.PENS (SNP/ONP)
-    row.getCell('R').value = {
-      formula: `=ROUND(IF(D${fila}=0,AJ${fila}*$R$${FILA_TASAS_LEGALES},0),2)`,
-      result:  esSNP ? n(registro.afp) : 0
-    };
+    // R: F.PENS (SNP/ONP) — valor calculado por el backend sobre base_previsional
+    row.getCell('R').value = esSNP ? n(registro.afp) : 0;
 
     // T: 5ta categoría
     row.getCell('T').value = n(registro.quinta_categoria);
 
-    // U: A.F.P. total (basado en TOTAL M. del AFP correspondiente)
-    row.getCell('U').value = {
-      formula: `=IF(D${fila}=1,$V$${FILA_TASAS_TOTAL_M}*${base},IF(D${fila}=2,$W$${FILA_TASAS_TOTAL_M}*${base},IF(D${fila}=3,$X$${FILA_TASAS_TOTAL_M}*${base},IF(D${fila}=4,$Y$${FILA_TASAS_TOTAL_M}*${base},0))))`,
-      result:  esSNP ? 0 : n(registro.afp_total)
-    };
+    // U: A.F.P. total — valor calculado por el backend sobre base_previsional
+    row.getCell('U').value = esSNP ? 0 : n(registro.afp_total);
 
-    // V: F.P. (fondo de pensión)
-    row.getCell('V').value = {
-      formula: `=ROUND(IF(D${fila}=1,$V$${FILA_TASAS_FP}*${base},IF(D${fila}=2,$W$${FILA_TASAS_FP}*${base},IF(D${fila}=3,$X$${FILA_TASAS_FP}*${base},IF(D${fila}=4,$Y$${FILA_TASAS_FP}*${base},0)))),2)`,
-      result:  esSNP ? 0 : n(registro.fp)
-    };
+    // V: F.P. — valor calculado por el backend sobre base_previsional (incluye asig. familiar)
+    row.getCell('V').value = esSNP ? 0 : n(registro.fp);
 
-    // W: SEGURO
-    row.getCell('W').value = {
-      formula: `=ROUND(IF(D${fila}=1,$V$${FILA_TASAS_SEGURO}*${base},IF(D${fila}=2,$W$${FILA_TASAS_SEGURO}*${base},IF(D${fila}=3,$X$${FILA_TASAS_SEGURO}*${base},IF(D${fila}=4,$Y$${FILA_TASAS_SEGURO}*${base},0)))),2)`,
-      result:  esSNP ? 0 : n(registro.seguro)
-    };
+    // W: SEGURO — valor calculado por el backend sobre base_previsional (incluye asig. familiar)
+    row.getCell('W').value = esSNP ? 0 : n(registro.seguro);
 
-    // X: COMIS REMUN (comisión remuneración variable)
-    row.getCell('X').value = {
-      formula: `=ROUND(IF(D${fila}=1,$V$${FILA_TASAS_COMIS_RA}*${base},IF(D${fila}=2,$W$${FILA_TASAS_COMIS_RA}*${base},IF(D${fila}=3,$X$${FILA_TASAS_COMIS_RA}*${base},IF(D${fila}=4,$Y$${FILA_TASAS_COMIS_RA}*${base},0)))),2)`,
-      result:  esSNP ? 0 : n(registro.comis_remun)
-    };
+    // X: COMIS REMUN — valor calculado por el backend según fondo_tipo (FLUJO=comis_ra, MIXTA=0)
+    row.getCell('X').value = esSNP ? 0 : n(registro.comis_remun);
 
-    // Y: COMIS MIXTA
-    row.getCell('Y').value = {
-      formula: `=ROUND(IF(D${fila}=1,$V$${FILA_TASAS_COMIS_MIX}*${base},IF(D${fila}=2,$W$${FILA_TASAS_COMIS_MIX}*${base},IF(D${fila}=3,$X$${FILA_TASAS_COMIS_MIX}*${base},IF(D${fila}=4,$Y$${FILA_TASAS_COMIS_MIX}*${base},0)))),2)`,
-      result:  esSNP ? 0 : n(registro.comis_mixta)
-    };
+    // Y: COMIS MIXTA — valor calculado por el backend según fondo_tipo (MIXTA=comis_mixta, FLUJO=0)
+    row.getCell('Y').value = esSNP ? 0 : n(registro.comis_mixta);
 
     // Z: AFP TOTAL = F.P + SEGURO + COMIS REMUN + COMIS MIXTA
     row.getCell('Z').value = {
@@ -503,20 +490,17 @@ export class PagosExcelService {
       formula: `=ROUND(MAX(0,(AJ${fila}/30)*(30-F${fila}-AN${fila})),2)`,
       result: n(registro.descuento_dias)
     };
-    row.getCell('AL').value = {
-      formula: `=ROUND(AN${fila}*${tasaVuelta},2)`,
-      result: n(registro.bono_vueltas)
-    };
+    // AL es el valor de entrada editable. AN se deriva de él para evitar una
+    // referencia circular y conservar la compatibilidad de la reimportación.
+    row.getCell('AL').value = n(registro.bono_vueltas);
     row.getCell('AM').value = { formula: `=AJ${fila}-AK${fila}+AL${fila}`, result: n(registro.sueldo_real) };
     row.getCell('AN').value = {
       formula: `=ROUND(IF(${tasaVuelta}>0,AL${fila}/${tasaVuelta},0),0)`,
       result: tasaVuelta > 0 ? Math.round((n(registro.bono_vueltas) / tasaVuelta) || 0) : 0
     };
-    row.getCell('AO').value = n(registro.reintegros_bonificacion);
-
     // Formato numérico monetario
     const colsNum = ['G','H','I','J','K','L','M','N','O','P','Q','R','T','U','V','W','X','Y','Z',
-                     'AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM','AO'];
+                     'AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK','AL','AM'];
     for (const col of colsNum) {
       row.getCell(col).numFmt = '#,##0.00';
     }
@@ -529,8 +513,8 @@ export class PagosExcelService {
   private static escribirFilaResumen(
     worksheet: ExcelJS.Worksheet,
     fila: number,
-    registro: { dni: string; neto_pagar: unknown },
-    fondos: { afp_nombre: string | null; numero_cuspp: string | null; fecha_afiliacion: Date | null; comision_porcentaje: unknown } | null,
+    registro: { dni: string; neto_pagar: unknown; reintegros_bonificacion: unknown },
+    fondos: { afp_nombre: string | null; numero_cuspp: string | null; fecha_afiliacion: Date | null; comision_porcentaje: unknown; fondo_tipo: string | null } | null,
     laboral: { cargo_ocupacion: string; ubicacion: string; fecha_ingreso: Date; fecha_ceses: Date | null } | null
   ): void {
     const row = worksheet.getRow(fila);
@@ -547,8 +531,8 @@ export class PagosExcelService {
     row.getCell('AT').value = registro.dni || '';
     row.getCell('AU').value = fondos?.numero_cuspp || '';
 
-    // AS: NETO A PAGAR = TOTAL REMUN - F.PENS - AFP TOTAL
-    row.getCell('AV').value  = { formula: `=Q${fila}-R${fila}-Z${fila}`, result: Number(registro.neto_pagar) || 0 };
+    // AV replica el neto de la tabla detalle, que considera todas las deducciones.
+    row.getCell('AV').value  = { formula: `=AF${fila}`, result: Number(registro.neto_pagar) || 0 };
     row.getCell('AV').numFmt = '#,##0.00';
 
     if (laboral?.fecha_ceses) {
@@ -559,6 +543,8 @@ export class PagosExcelService {
     if (fondos?.comision_porcentaje !== null && fondos?.comision_porcentaje !== undefined) {
       row.getCell('AX').value  = Number(fondos.comision_porcentaje);
       row.getCell('AX').numFmt = '0.0000';
+    } else if (fondos?.fondo_tipo) {
+      row.getCell('AX').value = fondos.fondo_tipo;
     }
 
     if (fondos?.fecha_afiliacion) {
@@ -567,6 +553,8 @@ export class PagosExcelService {
     }
 
     row.getCell('AZ').value = laboral?.ubicacion || '';
+    row.getCell('BA').value = Number(registro.reintegros_bonificacion) || 0;
+    row.getCell('BA').numFmt = '#,##0.00';
   }
 
   // ── Fila de totales ───────────────────────────────────────────────────────
@@ -585,7 +573,7 @@ export class PagosExcelService {
     row.getCell('B').alignment = { horizontal: 'right' };
 
     const colsSuma = ['F','G','H','I','J','K','L','M','N','O','P','Q','R','T','U','V','W','X','Y',
-                      'Z','AA','AB','AC','AD','AE','AF','AG','AI','AJ','AK'];
+                      'Z','AA','AB','AC','AD','AE','AF','AG','AI','AJ','AK','BA'];
     for (const col of colsSuma) {
       const cell    = row.getCell(col);
       cell.value    = { formula: `=SUM(${col}${filaInicio}:${col}${filaFin})`, result: 0 };

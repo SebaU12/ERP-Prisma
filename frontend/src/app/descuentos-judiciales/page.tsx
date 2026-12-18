@@ -1,17 +1,21 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Scale, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
-import { Button } from '@/components/ui/button'
 import { DescuentosJudicialesGrid } from '@/modules/rrhh/components/descuentos-judiciales/DescuentosJudicialesGrid'
 
 const MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 export default function DescuentosJudicialesPage() {
-  const now = new Date()
-  const [mes, setMes] = useState(now.getMonth() + 1)
-  const [anio, setAnio] = useState(now.getFullYear())
+  const [mes, setMes] = useState(1)
+  const [anio, setAnio] = useState(2025)
+
+  useEffect(() => {
+    const now = new Date()
+    setMes(now.getMonth() + 1)
+    setAnio(now.getFullYear())
+  }, [])
 
   const retroceder = () => {
     if (mes === 1) { setMes(12); setAnio(a => a - 1) }
@@ -30,8 +34,8 @@ export default function DescuentosJudicialesPage() {
         <div className="bg-white rounded-xl p-6 shadow-sm">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-4">
-              <div className="p-3 bg-orange-50 rounded-xl">
-                <Scale className="h-6 w-6 text-orange-600" />
+              <div className="p-3 bg-green-50 rounded-xl">
+                <Scale className="h-6 w-6 text-green-600" />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-text-main">Descuentos Judiciales</h1>

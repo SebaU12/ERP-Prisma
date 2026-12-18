@@ -7,6 +7,7 @@ import boletaPagoRoutes from './routes/boleta-pago.routes';
 import utilidadesRoutes from './routes/utilidades.routes';
 import reintegrosRoutes from './routes/reintegros.routes';
 import descuentoJudicialRoutes from './routes/descuento-judicial.routes';
+import ctsRoutes from './routes/cts.routes';
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use('/boletas-pago', boletaPagoRoutes);
 router.use('/utilidades', utilidadesRoutes);
 router.use('/reintegros', reintegrosRoutes);
 router.use('/descuentos-judiciales', descuentoJudicialRoutes);
+router.use('/cts', ctsRoutes);
 
 export default router;

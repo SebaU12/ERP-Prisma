@@ -86,6 +86,7 @@ export class PagosUpdateService {
     prestamos: unknown;
     tardanzas: unknown;
     reintegros: unknown;
+    reintegros_bonificacion: unknown;
     fp: unknown;
     seguro: unknown;
     comis_remun: unknown;
@@ -112,6 +113,7 @@ export class PagosUpdateService {
     const prestamos = this.normalizarNumero(remuneracion.prestamos);
     const tardanzas = this.normalizarNumero(remuneracion.tardanzas);
     const reintegros = this.normalizarNumero(remuneracion.reintegros);
+    const reintegrosBonificacion = this.normalizarNumero(remuneracion.reintegros_bonificacion);
     const tipoPension = remuneracion.tipo_pension?.toUpperCase() ?? '';
     const descuentoDias = this.normalizarNumero(remuneracion.descuento_dias);
     const bonoVueltas = this.normalizarNumero(remuneracion.bono_vueltas);
@@ -132,6 +134,7 @@ export class PagosUpdateService {
       gratiTruncas +
       vacac +
       vacacTruncas +
+      reintegrosBonificacion +
       bonifExtraRemun +
       bonifExtraTrunca
     );
@@ -153,43 +156,35 @@ export class PagosUpdateService {
     if (tipoPension.includes('SNP') || tipoPension.includes('ONP')) {
       afpTotal = this.normalizarNumero(remuneracion.afp_total || remuneracion.fp);
     } else {
-      const fondoPension = remuneracion.dni
-        ? await prisma.fondosPension.findUnique({ where: { empleado_id: remuneracion.empleado_id ?? -1 } }).catch(() => null)
-        : null;
-      const afpNombre = fondoPension?.afp_nombre?.toUpperCase() ?? null;
-      const tasas = await AfpTasasService.obtenerTasasPorMes(remuneracion.mes, remuneracion.anio);
-      const totalManual = this.round2(fpManual + seguroManual + comisRemunManual + comisMixtaManual);
-      const tasaCoincidente = afpNombre
-        ? tasas.find((tasa) => tasa.afp_nombre.toUpperCase() === afpNombre) ?? null
-        : tasas.find((tasa) => {
-            const totalFlujo = this.round2(Number(tasa.fp) + Number(tasa.seguro) + Number(tasa.comision_ra));
-            const totalMixto = this.round2(Number(tasa.fp) + Number(tasa.seguro) + Number(tasa.comision_mixta));
-            const diferenciaFlujo = Math.abs(totalFlujo - totalManual / basePrevisional);
-            const diferenciaMixto = Math.abs(totalMixto - totalManual / basePrevisional);
-            return diferenciaFlujo < 0.05 || diferenciaMixto < 0.05;
-          }) ?? null;
+      const tieneValoresManuales = fpManual > 0 || seguroManual > 0 || comisRemunManual > 0 || comisMixtaManual > 0;
 
-      if (tasaCoincidente) {
-        const tasaFp = Number(tasaCoincidente.fp);
-        const tasaSeguro = Number(tasaCoincidente.seguro);
-        const tasaComisRa = Number(tasaCoincidente.comision_ra);
-        const tasaComisMixta = Number(tasaCoincidente.comision_mixta);
-        fp = this.round2(basePrevisional * tasaFp);
-        seguro = this.round2(basePrevisional * tasaSeguro);
-        comisRemun = this.round2(basePrevisional * tasaComisRa);
-        comisMixta = this.round2(basePrevisional * tasaComisMixta);
-        afpTotal = this.round2(basePrevisional * (tasaFp + tasaSeguro + tasaComisRa + tasaComisMixta));
+      if (tieneValoresManuales) {
+        fp        = this.round2(fpManual);
+        seguro    = this.round2(seguroManual);
+        comisRemun  = this.round2(comisRemunManual);
+        comisMixta  = this.round2(comisMixtaManual);
+        afpTotal  = this.round2(fp + seguro + comisRemun + comisMixta);
       } else {
-        const fpRate = fpManual > 0 && sueldoBase > 0 ? fpManual / sueldoBase : 0;
-        const seguroRate = seguroManual > 0 && sueldoBase > 0 ? seguroManual / sueldoBase : 0;
-        const comisRemunRate = comisRemunManual > 0 && sueldoBase > 0 ? comisRemunManual / sueldoBase : 0;
-        const comisMixtaRate = comisMixtaManual > 0 && sueldoBase > 0 ? comisMixtaManual / sueldoBase : 0;
+        const fondoPension = remuneracion.dni
+          ? await prisma.fondosPension.findUnique({ where: { empleado_id: remuneracion.empleado_id ?? -1 } }).catch(() => null)
+          : null;
+        const afpNombre = fondoPension?.afp_nombre?.toUpperCase() ?? null;
+        const tasas = await AfpTasasService.obtenerTasasPorMes(remuneracion.mes, remuneracion.anio);
+        const tasaCoincidente = afpNombre
+          ? tasas.find((tasa) => tasa.afp_nombre.toUpperCase() === afpNombre) ?? null
+          : null;
 
-        fp = this.round2(basePrevisional * fpRate);
-        seguro = this.round2(basePrevisional * seguroRate);
-        comisRemun = this.round2(basePrevisional * comisRemunRate);
-        comisMixta = this.round2(basePrevisional * comisMixtaRate);
-        afpTotal = this.round2(basePrevisional * (fpRate + seguroRate + comisRemunRate + comisMixtaRate));
+        if (tasaCoincidente) {
+          const tasaFp = Number(tasaCoincidente.fp);
+          const tasaSeguro = Number(tasaCoincidente.seguro);
+          const tasaComisRa = Number(tasaCoincidente.comision_ra);
+          const tasaComisMixta = Number(tasaCoincidente.comision_mixta);
+          fp = this.round2(basePrevisional * tasaFp);
+          seguro = this.round2(basePrevisional * tasaSeguro);
+          comisRemun = this.round2(basePrevisional * tasaComisRa);
+          comisMixta = this.round2(basePrevisional * tasaComisMixta);
+          afpTotal = this.round2(basePrevisional * (tasaFp + tasaSeguro + tasaComisRa + tasaComisMixta));
+        }
       }
 
     }
@@ -342,6 +337,7 @@ export class PagosUpdateService {
               descto_inasist: remuneracionActualizada.descto_inasist,
               prestamos: remuneracionActualizada.prestamos,
               tardanzas: remuneracionActualizada.tardanzas,
+              reintegros_bonificacion: remuneracionActualizada.reintegros_bonificacion,
               remun_basico: recalculo.remun_basico,
               bonific_extraord_remun: recalculo.bonific_extraord_remun,
               bonific_extraord_trunca: recalculo.bonific_extraord_trunca,

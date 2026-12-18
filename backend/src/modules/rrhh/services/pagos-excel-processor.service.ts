@@ -18,7 +18,9 @@ export class PagosExcelProcessorService {
   // DNI identificador: columna AT (tabla resumen, fila 24 cabecera, fila 26+ datos)
   private static readonly COLUMNA_DNI = 'AT';
 
-  // Columnas editables en la nueva estructura
+  // Solo campos de entrada manual. Las columnas calculadas se regeneran en
+  // backend para evitar que una fórmula recalculada por Excel sobrescriba la
+  // fuente de verdad de la planilla.
   private static readonly COLUMNAS_EDITABLES = {
     'F':  'total_dias',
     'I':  'feriados',
@@ -28,19 +30,16 @@ export class PagosExcelProcessorService {
     'M':  'vacaciones_truncas',
     'N':  'vacaciones',
     'T':  'quinta_categoria',
+    'V':  'fp',
+    'W':  'seguro',
+    'X':  'comision_remuneracion',
+    'Y':  'comision_mixta',
     'AA': 'descuento_judicial',
     'AB': 'descuento_inasistencias',
     'AC': 'prestamos',
     'AD': 'tardanzas',
     'AJ': 'sueldo_base',
-    'U':  'afp_total',
-    'V':  'fp',
-    'W':  'seguro',
-    'X':  'comision_remuneracion',
-    'Y':  'comision_mixta',
-    'AK': 'descuento_dias',
-    'AL': 'bono_vueltas',
-    'AM': 'sueldo_real'
+    'AL': 'bono_vueltas'
   };
 
   static async procesarExcelPlanilla(
@@ -79,6 +78,21 @@ export class PagosExcelProcessorService {
           success: false,
           registros: [],
           errores: ['La hoja esta vacia'],
+          advertencias: [],
+          total_filas: 0,
+          filas_validas: 0
+        };
+      }
+
+      // El archivo exportado tiene ITEM en A22 y DNI en AT24. Sin esta forma,
+      // las posiciones fijas de datos no son seguras para una reimportación.
+      const itemHeader = String(worksheet['A22']?.v ?? '').trim().toUpperCase();
+      const dniHeader = String(worksheet['AT24']?.v ?? '').trim().toUpperCase();
+      if (itemHeader !== 'ITEM' || dniHeader !== 'DNI') {
+        return {
+          success: false,
+          registros: [],
+          errores: ['La estructura del archivo no corresponde a la plantilla de planilla esperada'],
           advertencias: [],
           total_filas: 0,
           filas_validas: 0

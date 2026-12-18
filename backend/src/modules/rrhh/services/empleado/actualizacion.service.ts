@@ -768,7 +768,8 @@ const detectarYAplicarCambiosFondosPension = async (
           actualizaciones.numero_cuspp = String(valorExcel).trim();
         }
       } else if (campo === 'comision') {
-        const valorDecimal = parsearDecimal(valorExcel);
+        const comisionRaw = String(valorExcel).trim().toUpperCase();
+        const valorDecimal = parsearDecimal(comisionRaw);
         if (valorDecimal !== null) {
           const valorBD = fondoPension?.comision_porcentaje
             ? Number(fondoPension.comision_porcentaje)
@@ -781,6 +782,17 @@ const detectarYAplicarCambiosFondosPension = async (
               tabla: 'fondos_pension',
             });
             actualizaciones.comision_porcentaje = valorDecimal;
+          }
+        } else if (comisionRaw) {
+          const valorBD = fondoPension?.fondo_tipo || null;
+          if (comisionRaw !== valorBD) {
+            cambios.push({
+              campo: 'fondo_tipo',
+              valorAnterior: valorBD,
+              valorNuevo: comisionRaw,
+              tabla: 'fondos_pension',
+            });
+            actualizaciones.fondo_tipo = comisionRaw;
           }
         }
       } else if (campo === 'fi_spp') {
@@ -1428,7 +1440,8 @@ export const actualizarEmpleadoPorDni = async (
             actualizacionesFondos.numero_cuspp = String(valorNuevo).trim();
           }
         } else if (campo === 'comision') {
-          const valorDecimal = parsearDecimal(valorNuevo);
+          const comisionRaw = String(valorNuevo).trim().toUpperCase();
+          const valorDecimal = parsearDecimal(comisionRaw);
           if (valorDecimal !== null) {
             const valorActual = fondoPension?.comision_porcentaje
               ? Number(fondoPension.comision_porcentaje)
@@ -1441,6 +1454,17 @@ export const actualizarEmpleadoPorDni = async (
                 tabla: 'fondos_pension',
               });
               actualizacionesFondos.comision_porcentaje = valorDecimal;
+            }
+          } else if (comisionRaw) {
+            const valorActual = fondoPension?.fondo_tipo || null;
+            if (comisionRaw !== valorActual) {
+              cambios.push({
+                campo: 'fondo_tipo',
+                valorAnterior: valorActual,
+                valorNuevo: comisionRaw,
+                tabla: 'fondos_pension',
+              });
+              actualizacionesFondos.fondo_tipo = comisionRaw;
             }
           }
         } else if (campo === 'fi_spp') {

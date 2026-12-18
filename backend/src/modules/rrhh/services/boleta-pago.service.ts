@@ -129,7 +129,9 @@ export class BoletaPagoService {
         apellidos_y_nombres: remuneracion.apellidos_nombres,
         dni: remuneracion.dni,
         ocupacion: remuneracion.empleado?.informacion_laboral?.cargo_ocupacion || 'N/A',
-        afp_snp: remuneracion.tipo_pension || 'N/A',
+        // El tipo de pensión identifica el régimen (SPP/SNP/JUBILADO), pero para
+        // afiliados AFP la boleta debe mostrar el nombre específico del fondo.
+        afp_snp: remuneracion.empleado?.fondos_pension?.afp_nombre || remuneracion.tipo_pension || 'N/A',
         ...(cuspp && { sctr_spp: cuspp }),
         fecha_ingreso: formatearFecha(remuneracion.empleado?.informacion_laboral?.fecha_ingreso),
         ...(fechaCese && { fecha_cese: fechaCese }),
@@ -138,10 +140,8 @@ export class BoletaPagoService {
       };
 
       // Construir detalle de sueldo
-      // haber_basico = sueldo_base − descuento_dias (descuentos por F/P/LSGH/S).
+      // haber_basico = remun_basico ya calculado por pagos.service (incluye lógica de 15 días en mes de aniversario).
       // bono_vueltas se muestra como línea separada (días de doble turno).
-      const sueldoBase        = decimalToNumber(remuneracion.sueldo_base);
-      const descuentoDias     = decimalToNumber(remuneracion.descuento_dias);
       const asigFamiliar      = decimalToNumber(remuneracion.asig_familiar);
       const feriados          = decimalToNumber(remuneracion.feriados);
       const horasExtras       = decimalToNumber(remuneracion.horas_extras);
@@ -152,7 +152,7 @@ export class BoletaPagoService {
       const bonifExtraord     = decimalToNumber(remuneracion.bonific_extraord_remun);
       const bonifExtraordTrunc = decimalToNumber(remuneracion.bonific_extraord_trunca);
 
-      const haberBasico = sueldoBase - descuentoDias;
+      const haberBasico = decimalToNumber(remuneracion.remun_basico);
 
       // Total bruto = haber_basico + demás conceptos remunerativos (bono_vueltas no aparece en boleta)
       const totalBruto = haberBasico + asigFamiliar + feriados + horasExtras +

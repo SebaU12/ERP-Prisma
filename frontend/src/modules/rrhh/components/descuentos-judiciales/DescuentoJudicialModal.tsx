@@ -1,20 +1,21 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useForm } from 'react-hook-form'
-import { X, Scale, Search, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { X, Scale, Search, Loader2, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useMatrizEmpleados } from '@/modules/rrhh/hooks/useMatrizEmpleados'
 import {
   useBuscarEmpleadoParaDescuento,
   useCrearDescuentoJudicial,
   useActualizarDescuentoJudicial,
 } from '@/modules/rrhh/hooks/useDescuentosJudiciales'
 import type { DescuentoJudicialRow, TipoDescuento, EmpleadoInfoParaDescuento } from '@/lib/api/rrhh'
+import type { EmpleadoMatriz } from '@/lib/api'
 
 interface FormData {
-  dni: string
   demandante: string
   motivo: string
   tipo: TipoDescuento
@@ -32,16 +33,33 @@ interface Props {
 
 export function DescuentoJudicialModal({ mes, anio, editando, onClose }: Props) {
   const [mounted, setMounted] = useState(false)
-  const [empleado, setEmpleado] = useState<EmpleadoInfoParaDescuento | null>(null)
+  const [dniSearch, setDniSearch] = useState('')
+  const [showDropdown, setShowDropdown] = useState(false)
+  const [selectedEmployee, setSelectedEmployee] = useState<EmpleadoMatriz | null>(null)
+  const [empleadoInfo, setEmpleadoInfo] = useState<EmpleadoInfoParaDescuento | null>(null)
   const [errorBanner, setErrorBanner] = useState('')
+  const wrapperRef = useRef<HTMLDivElement>(null)
 
+  const { data: empleadosData } = useMatrizEmpleados()
   const buscarEmpleado = useBuscarEmpleadoParaDescuento()
   const crearDescuento = useCrearDescuentoJudicial()
   const actualizarDescuento = useActualizarDescuentoJudicial()
 
+  const allEmpleados: EmpleadoMatriz[] = useMemo(
+    () => empleadosData?.data?.empleados ?? [],
+    [empleadosData]
+  )
+
+  const suggestions = useMemo(
+    () =>
+      dniSearch.length >= 1
+        ? allEmpleados.filter((e) => e.dni.startsWith(dniSearch)).slice(0, 8)
+        : [],
+    [dniSearch, allEmpleados]
+  )
+
   const { register, handleSubmit, watch, setValue, reset, formState: { errors } } = useForm<FormData>({
     defaultValues: {
-      dni: '',
       demandante: '',
       motivo: '',
       tipo: 'FIJO',
@@ -56,9 +74,19 @@ export function DescuentoJudicialModal({ mes, anio, editando, onClose }: Props) 
   useEffect(() => { setMounted(true) }, [])
 
   useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setShowDropdown(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
+
+  useEffect(() => {
     if (editando) {
+      setDniSearch(editando.dni)
       reset({
-        dni: editando.dni,
         demandante: editando.demandante,
         motivo: editando.motivo,
         tipo: editando.tipo,
@@ -66,41 +94,38 @@ export function DescuentoJudicialModal({ mes, anio, editando, onClose }: Props) 
         porcentaje: editando.porcentaje != null ? String(editando.porcentaje) : '',
         observaciones: editando.observaciones ?? '',
       })
-      setEmpleado({
-        id: editando.empleado_id ?? 0,
-        dni: editando.dni,
-        nombres_apellidos: editando.nombres_apellidos,
-        cargo: editando.cargo,
-        area: editando.area,
-        ingreso_bruto_referencia: null,
-        monto_sugerido_25: null,
-      })
     }
   }, [editando, reset])
 
-  const handleBuscarEmpleado = useCallback(async () => {
-    const dni = watch('dni').trim()
-    if (!/^\d{7,8}$/.test(dni)) {
-      setErrorBanner('Ingrese un DNI válido (7 u 8 dígitos).')
-      return
-    }
+  function handleDniChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const val = e.target.value.replace(/\D/g, '').slice(0, 8)
+    setDniSearch(val)
+    setSelectedEmployee(null)
+    setEmpleadoInfo(null)
+    setShowDropdown(val.length >= 1)
+    setErrorBanner('')
+  }
+
+  async function handleSelect(emp: EmpleadoMatriz) {
+    setDniSearch(emp.dni)
+    setSelectedEmployee(emp)
+    setShowDropdown(false)
     setErrorBanner('')
     try {
-      const result = await buscarEmpleado.mutateAsync({ dni, mes, anio })
-      setEmpleado(result)
-      if (result.monto_sugerido_25 != null && tipo === 'FIJO' && !watch('monto')) {
-        setValue('monto', String(result.monto_sugerido_25))
+      const info = await buscarEmpleado.mutateAsync({ dni: emp.dni, mes, anio })
+      setEmpleadoInfo(info)
+      if (info.monto_sugerido_25 != null && tipo === 'FIJO' && !watch('monto')) {
+        setValue('monto', String(info.monto_sugerido_25))
       }
     } catch {
-      setErrorBanner('No se encontró empleado con ese DNI.')
-      setEmpleado(null)
+      // el empleado queda seleccionado aunque falle la referencia de ingresos
     }
-  }, [watch, mes, anio, buscarEmpleado, tipo, setValue])
+  }
 
-  const handleTipoChange = (nuevoTipo: TipoDescuento) => {
+  function handleTipoChange(nuevoTipo: TipoDescuento) {
     setValue('tipo', nuevoTipo)
-    if (nuevoTipo === 'FIJO' && empleado?.monto_sugerido_25 != null && !watch('monto')) {
-      setValue('monto', String(empleado.monto_sugerido_25))
+    if (nuevoTipo === 'FIJO' && empleadoInfo?.monto_sugerido_25 != null && !watch('monto')) {
+      setValue('monto', String(empleadoInfo.monto_sugerido_25))
     }
   }
 
@@ -120,8 +145,12 @@ export function DescuentoJudicialModal({ mes, anio, editando, onClose }: Props) 
           },
         })
       } else {
+        if (!selectedEmployee) {
+          setErrorBanner('Selecciona un empleado de la lista.')
+          return
+        }
         await crearDescuento.mutateAsync({
-          dni: data.dni.trim(),
+          dni: dniSearch,
           mes,
           anio,
           demandante: data.demandante,
@@ -148,8 +177,8 @@ export function DescuentoJudicialModal({ mes, anio, editando, onClose }: Props) 
         {/* Header */}
         <div className="flex justify-between items-center px-6 py-4 border-b border-gray-200 flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-orange-50 rounded-lg">
-              <Scale className="h-5 w-5 text-orange-600" />
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <Scale className="h-5 w-5 text-primary" />
             </div>
             <div>
               <h2 className="text-xl font-bold text-text-main">
@@ -179,45 +208,76 @@ export function DescuentoJudicialModal({ mes, anio, editando, onClose }: Props) 
           {!editando && (
             <div className="border border-gray-200 rounded-lg p-4 space-y-3">
               <p className="text-xs font-semibold text-text-secondary uppercase tracking-wide">Empleado</p>
-              <div className="flex gap-2">
-                <div className="flex-1">
-                  <Input
-                    {...register('dni', {
-                      required: 'DNI requerido',
-                      pattern: { value: /^\d{7,8}$/, message: 'DNI debe tener 7 u 8 dígitos' },
-                    })}
-                    placeholder="DNI del empleado"
-                    maxLength={8}
-                  />
-                  {errors.dni && <p className="text-xs text-alert mt-1">{errors.dni.message}</p>}
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleBuscarEmpleado}
-                  disabled={buscarEmpleado.isPending}
-                >
-                  {buscarEmpleado.isPending
-                    ? <Loader2 className="h-4 w-4 animate-spin" />
-                    : <Search className="h-4 w-4" />}
-                  Buscar
-                </Button>
-              </div>
 
-              {empleado && (
-                <div className="flex items-center gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
-                  <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-text-main truncate">{empleado.nombres_apellidos}</p>
-                    <p className="text-xs text-text-secondary">{empleado.cargo} — {empleado.area}</p>
-                    {empleado.monto_sugerido_25 != null && (
-                      <p className="text-xs text-green-700 mt-0.5">
-                        Referencia bruto: S/ {empleado.ingreso_bruto_referencia?.toFixed(2)} → 25% sugerido: S/ {empleado.monto_sugerido_25.toFixed(2)}
+              <div ref={wrapperRef} className="relative space-y-1.5">
+                <label className="text-sm font-semibold text-text-main">DNI / CE del Empleado</label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-secondary pointer-events-none" />
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    value={dniSearch}
+                    onChange={handleDniChange}
+                    onFocus={() => dniSearch.length >= 1 && setShowDropdown(true)}
+                    placeholder="Escriba el DNI para buscar..."
+                    className="pl-9"
+                    maxLength={8}
+                    autoComplete="off"
+                  />
+                </div>
+
+                {/* Dropdown sugerencias */}
+                {showDropdown && suggestions.length > 0 && (
+                  <div className="absolute z-20 left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
+                    {suggestions.map((emp) => (
+                      <button
+                        key={emp.dni}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleSelect(emp)}
+                        className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-0 flex items-baseline gap-3"
+                      >
+                        <span className="font-mono text-sm font-bold text-text-main shrink-0">{emp.dni}</span>
+                        <span className="text-sm text-text-secondary truncate">
+                          {emp.apellido_paterno} {emp.apellido_materno}, {emp.nombres}
+                        </span>
+                        <span className="ml-auto text-xs text-text-secondary shrink-0">{emp.ubicacion}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {showDropdown && dniSearch.length >= 1 && suggestions.length === 0 && allEmpleados.length > 0 && (
+                  <div className="absolute z-20 left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg px-4 py-3 text-sm text-text-secondary text-center">
+                    No se encontró ningún empleado con DNI &ldquo;{dniSearch}&rdquo;
+                  </div>
+                )}
+
+                {/* Empleado seleccionado */}
+                {selectedEmployee && (
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-3 space-y-0.5">
+                    <p className="font-semibold text-text-main text-sm">
+                      {selectedEmployee.apellido_paterno} {selectedEmployee.apellido_materno}, {selectedEmployee.nombres}
+                    </p>
+                    <div className="flex gap-4 text-xs text-text-secondary flex-wrap">
+                      <span><span className="font-medium">C. Costo:</span> {selectedEmployee.ubicacion || '—'}</span>
+                      <span className={selectedEmployee.estado === 'CESADO' ? 'text-red-600 font-medium' : 'text-green-700 font-medium'}>
+                        {selectedEmployee.estado || '—'}
+                      </span>
+                    </div>
+                    {buscarEmpleado.isPending && (
+                      <p className="text-xs text-text-secondary flex items-center gap-1">
+                        <Loader2 className="h-3 w-3 animate-spin" /> Calculando referencia de ingresos...
+                      </p>
+                    )}
+                    {empleadoInfo?.monto_sugerido_25 != null && (
+                      <p className="text-xs text-green-700">
+                        Ingreso bruto ref.: S/ {empleadoInfo.ingreso_bruto_referencia?.toFixed(2)} → 25% sugerido: <strong>S/ {empleadoInfo.monto_sugerido_25.toFixed(2)}</strong>
                       </p>
                     )}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )}
 
@@ -255,8 +315,8 @@ export function DescuentoJudicialModal({ mes, anio, editando, onClose }: Props) 
                     onClick={() => handleTipoChange(t)}
                     className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium border transition-colors ${
                       tipo === t
-                        ? 'bg-orange-500 text-white border-orange-500'
-                        : 'bg-white text-text-secondary border-gray-200 hover:bg-gray-50'
+                        ? 'bg-primary text-white border-primary'
+                        : 'bg-white text-text-secondary border-gray-200 hover:bg-secondary'
                     }`}
                   >
                     {t === 'FIJO' ? 'Monto Fijo (S/)' : 'Porcentaje (%)'}
@@ -269,10 +329,14 @@ export function DescuentoJudicialModal({ mes, anio, editando, onClose }: Props) 
               <div>
                 <label className="block text-xs font-medium text-text-secondary mb-1">
                   Monto (S/) *
-                  {empleado?.monto_sugerido_25 != null && (
-                    <span className="ml-2 text-green-600 cursor-pointer hover:underline" onClick={() => setValue('monto', String(empleado.monto_sugerido_25))}>
-                      usar sugerido: S/ {empleado.monto_sugerido_25.toFixed(2)}
-                    </span>
+                  {empleadoInfo?.monto_sugerido_25 != null && (
+                    <button
+                      type="button"
+                      className="ml-2 text-primary hover:underline"
+                      onClick={() => setValue('monto', String(empleadoInfo!.monto_sugerido_25))}
+                    >
+                      usar sugerido: S/ {empleadoInfo.monto_sugerido_25.toFixed(2)}
+                    </button>
                   )}
                 </label>
                 <Input
@@ -324,11 +388,10 @@ export function DescuentoJudicialModal({ mes, anio, editando, onClose }: Props) 
             </Button>
             <Button
               onClick={handleSubmit(onSubmit)}
-              disabled={isPending || (!editando && !empleado)}
-              className="bg-orange-500 hover:bg-orange-600 text-white"
+              disabled={isPending || (!editando && !selectedEmployee)}
             >
               {isPending
-                ? <><Loader2 className="h-4 w-4 animate-spin mr-1" /> Guardando...</>
+                ? <><Loader2 className="h-4 w-4 animate-spin mr-1" />Guardando...</>
                 : editando ? 'Guardar cambios' : 'Crear descuento'
               }
             </Button>

@@ -2,13 +2,18 @@
 
 import { useRef, useState, useMemo, useCallback } from 'react'
 import { AgGridReact } from 'ag-grid-react'
+import { ModuleRegistry, AllCommunityModule } from 'ag-grid-community'
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
+import 'ag-grid-community/styles/ag-grid.css'
+import 'ag-grid-community/styles/ag-theme-alpine.css'
 import { RefreshCw, Plus, Loader2, Pencil, Trash2, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useDescuentosJudiciales, useEliminarDescuentoJudicial } from '@/modules/rrhh/hooks/useDescuentosJudiciales'
 import { DescuentoJudicialModal } from './DescuentoJudicialModal'
 import type { DescuentoJudicialRow } from '@/lib/api/rrhh'
+
+ModuleRegistry.registerModules([AllCommunityModule])
 
 const MESES = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
@@ -38,18 +43,8 @@ export function DescuentosJudicialesGrid({ mes, anio }: Props) {
   }, [eliminar])
 
   const colDefs = useMemo<ColDef<DescuentoJudicialRow>[]>(() => [
-    {
-      field: 'dni',
-      headerName: 'DNI',
-      width: 100,
-      pinned: 'left',
-    },
-    {
-      field: 'nombres_apellidos',
-      headerName: 'Empleado',
-      width: 220,
-      pinned: 'left',
-    },
+    { field: 'dni', headerName: 'DNI', width: 100, pinned: 'left' },
+    { field: 'nombres_apellidos', headerName: 'Empleado', width: 220, pinned: 'left' },
     { field: 'cargo', headerName: 'Cargo', width: 160 },
     { field: 'area', headerName: 'Área', width: 120 },
     { field: 'demandante', headerName: 'Demandante', width: 200 },
@@ -83,7 +78,7 @@ export function DescuentosJudicialesGrid({ mes, anio }: Props) {
       headerName: 'Monto Calculado',
       width: 150,
       type: 'numericColumn',
-      cellStyle: { fontWeight: 600, color: '#e67e22' },
+      cellStyle: { fontWeight: 600 },
       valueFormatter: ({ value }) => value != null ? `S/ ${Number(value).toFixed(2)}` : '—',
     },
     {
@@ -151,11 +146,7 @@ export function DescuentosJudicialesGrid({ mes, anio }: Props) {
             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             Actualizar
           </Button>
-          <Button
-            size="sm"
-            className="bg-orange-500 hover:bg-orange-600 text-white"
-            onClick={() => { setEditando(null); setShowModal(true) }}
-          >
+          <Button size="sm" onClick={() => { setEditando(null); setShowModal(true) }}>
             <Plus className="h-4 w-4" />
             Agregar descuento
           </Button>
@@ -192,11 +183,7 @@ export function DescuentosJudicialesGrid({ mes, anio }: Props) {
             noRowsOverlayComponent={() => (
               <div className="flex flex-col items-center justify-center py-16 gap-3 text-text-secondary">
                 <p className="text-sm">No hay descuentos judiciales para este período.</p>
-                <Button
-                  size="sm"
-                  className="bg-orange-500 hover:bg-orange-600 text-white"
-                  onClick={() => { setEditando(null); setShowModal(true) }}
-                >
+                <Button size="sm" onClick={() => { setEditando(null); setShowModal(true) }}>
                   <Plus className="h-4 w-4" /> Agregar primero
                 </Button>
               </div>
@@ -205,7 +192,6 @@ export function DescuentosJudicialesGrid({ mes, anio }: Props) {
         </div>
       </div>
 
-      {/* Modal crear/editar */}
       {showModal && (
         <DescuentoJudicialModal
           mes={mes}
@@ -215,7 +201,6 @@ export function DescuentosJudicialesGrid({ mes, anio }: Props) {
         />
       )}
 
-      {/* Confirm delete */}
       {confirmDelete && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 space-y-4">
